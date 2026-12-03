@@ -297,16 +297,26 @@ body.instrument-app{padding-left:252px}
  .instrument-account-toolbar>div{flex:1 1 100%;justify-content:flex-start!important}
  .instrument-account-toolbar>div:last-child{flex-wrap:wrap!important;margin-left:0}
 }
-@media(min-width:1365px) and (max-width:1799px){
+@media(min-width:1150px) and (max-width:1799px){
  .instrument-account-sheet table :is(th,td):is(:nth-child(3),:nth-child(7)){display:none}
  .instrument-account-sheet table :is(th,td){padding-inline:6px!important}
  .instrument-app #tokenTableBody td:first-child>div{max-width:168px}
  .instrument-app #tokenTableBody td:last-child button{padding-inline:4px}
 }
-@media(max-width:1364px){
+@media(min-width:1150px) and (max-width:1364px){
+ .instrument-account-sheet table :is(th,td){padding-inline:4px!important}
+ .instrument-app #tokenTableBody td:first-child>div{max-width:140px}
+ .instrument-app #tokenTableBody td:last-child>div{flex-wrap:wrap;justify-content:flex-end;max-width:245px;margin-left:auto}
+ .instrument-account-sheet table th:last-child,.instrument-app #tokenTableBody td:last-child{width:250px;min-width:250px}
+}
+@media(min-width:1150px) and (max-width:1299px){
+ .instrument-account-sheet table :is(th,td):nth-child(6){display:none}
+}
+@media(max-width:1149px){
  .instrument-account-sheet table,.instrument-account-sheet #tokenTableBody,.instrument-account-sheet #tokenTableBody tr{display:block;width:100%}
  .instrument-account-sheet thead{display:none}
- .instrument-account-sheet #tokenTableBody tr{padding:.5rem .25rem}
+ .instrument-account-sheet #tokenTableBody tr{padding:.5rem .25rem;border-width:0 0 1px;border-style:solid;border-color:var(--c-line)}
+ .instrument-account-sheet #tokenTableBody td{border:0!important}
  .instrument-app #tokenTableBody td{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.3rem .75rem!important;text-align:right!important;white-space:normal!important}
  .instrument-app #tokenTableBody td[data-label]::before{content:attr(data-label);flex:none;font-size:.65rem;letter-spacing:.06em;text-transform:uppercase;color:var(--c-muted);text-align:left}
  .instrument-app #tokenTableBody td[colspan]{display:block;text-align:center!important}

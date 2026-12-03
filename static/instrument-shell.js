@@ -118,6 +118,19 @@
             buildFilter(toolbar.querySelector('h3'), tokenBody, 'shell.search.accounts', ['all', 'enabled', 'disabled'],
                 (row) => row.children[1] && row.children[1].querySelector('.bg-green-50') ? 'enabled' : 'disabled');
         }
+        // Narrow screens show each account as a card; every cell repeats its column title.
+        if (tokenBody) {
+            const table = tokenBody.closest('table');
+            const label = () => {
+                const titles = [...table.querySelectorAll('thead th')].map((th) => th.textContent.trim());
+                for (const row of tokenBody.children) {
+                    [...row.children].forEach((cell, index) => { if (!cell.hasAttribute('colspan')) cell.dataset.label = titles[index] || ''; });
+                }
+            };
+            new MutationObserver(label).observe(tokenBody, {childList: true});
+            window.addEventListener('languagechange', () => requestAnimationFrame(label));
+            label();
+        }
         // Settings: one column of sections with a sticky table of contents.
         const settings = document.getElementById('panelSettings');
         const cards = settings ? [...settings.querySelectorAll(':scope > .grid > div')] : [];

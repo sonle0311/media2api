@@ -51,6 +51,9 @@ export function mountStudio(root, context) {
     const input = () => ({prompt: state.prompt, images: state.images.map(item => item.url), mediaId: state.mediaId});
     const running = type => state.jobs.filter(job => job.type === type && (job.status === 'queued' || job.status === 'running')).length;
 
+    // Alphabetical order would put Omni 1.1 Flash first; it leaves Flow on 2026-12-05, so open on the current model.
+    const DEFAULT_MODEL = {video: 'omni-1.2-flash'};
+
     function chooseModel(id) {
         state.modelId = id;
         state.selection = models.initialSelection(contract());
@@ -60,7 +63,8 @@ export function mountStudio(root, context) {
     function chooseType(type) {
         state.type = type;
         const offered = groups()[type];
-        if (offered.length) chooseModel(offered[0].id);
+        const wanted = offered.find(item => item.id === DEFAULT_MODEL[type]);
+        if (offered.length) chooseModel((wanted || offered[0]).id);
         else { state.modelId = ''; state.selection = {}; }
     }
 

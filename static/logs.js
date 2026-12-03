@@ -54,7 +54,7 @@
 .logs-filters{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 12px;padding:12px 18px;border-bottom:1px solid var(--c-line)}
 .logs-field{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--c-muted)}
 .logs-field select,.logs-field input[type=search],.logs-field input[type=number]{height:34px;min-width:8rem;max-width:16rem;border-radius:8px;border:1px solid var(--c-line-strong);background:var(--c-raised);color:var(--c-text);padding:0 10px;font-size:13px}
-.logs-field input[type=search]{min-width:13rem}
+.logs-field input[type=search]{min-width:18rem}
 .logs-field input[type=number]{min-width:0;width:6rem}
 .logs-field select:focus-visible,.logs-field input:focus-visible{outline:2px solid var(--c-accent);outline-offset:1px}
 .logs-check{display:flex;align-items:center;gap:6px;font-size:13px;height:34px;color:var(--c-text)}
@@ -64,8 +64,14 @@
 .logs-model{display:flex;flex-direction:column;gap:2px;width:12rem;max-width:12rem}
 .instrument-log-sheet .w-\\[17rem\\]{width:12rem!important;max-width:12rem!important}
 #panelLogs table th,#panelLogs table td{padding-left:8px;padding-right:8px}
-#logsTableBody td:nth-child(4),#logsTableBody td:nth-child(9),#logsTableBody td:nth-child(10){white-space:nowrap}
+#logsTableBody td:nth-child(1),#logsTableBody td:nth-child(4),#logsTableBody td:nth-child(8),#logsTableBody td:nth-child(9),#logsTableBody td:nth-child(10){white-space:nowrap}
+#panelLogs table th{white-space:nowrap}
 #panelLogs table th:last-child,#panelLogs table td:last-child{position:sticky;right:0;background:var(--c-surface);box-shadow:-8px 0 8px -8px rgba(0,0,0,.6)}
+@media (max-width:1799px){
+#panelLogs table :is(th,td):nth-child(5){display:none}
+.logs-model{width:9rem;max-width:9rem}
+.instrument-log-sheet .w-\\[17rem\\]{width:8rem!important;max-width:8rem!important}
+}
 .logs-model-id{font-size:12px;font-family:var(--c-mono);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .logs-prompt{font-size:12px;color:var(--c-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .logs-meta{font-size:11px;color:var(--c-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

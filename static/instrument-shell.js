@@ -15,6 +15,11 @@
         menu:'<path d="M4 6h16M4 12h16M4 18h16"/>',
         search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
         brand:'<path d="M6 17V7h12M6 12h8M13 17l5-5-5-5"/>',
+        refresh:'<path d="M20 12a8 8 0 1 1-2.4-5.7M20 4v5h-5"/>',
+        browser:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/>',
+        details:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/>',
+        power:'<path d="M12 3v8M6.3 6.7a8 8 0 1 0 11.4 0"/>',
+        trash:'<path d="M4 7h16M10 11v6m4-6v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
     };
     const groups = [
         ['workspace', [['studio','tabTestPage','/console']]],
@@ -119,12 +124,44 @@
                 (row) => row.children[1] && row.children[1].querySelector('.bg-green-50') ? 'enabled' : 'disabled');
         }
         // Narrow screens show each account as a card; every cell repeats its column title.
+        // Row actions are icon buttons; the text stays for screen readers, tooltips and the card layout.
         if (tokenBody) {
             const table = tokenBody.closest('table');
+            const kindOf = (button) => {
+                const handler = button.getAttribute('onclick') || '';
+                if (button.hasAttribute('data-managed-browser-open')) return 'browser';
+                if (handler.startsWith('refreshTokenAT')) return 'refresh';
+                if (handler.startsWith('openEditModal')) return 'details';
+                if (handler.startsWith('toggleToken')) return 'power';
+                if (handler.startsWith('deleteToken')) return 'trash';
+                return '';
+            };
+            const decorate = (row) => {
+                const cell = row.lastElementChild;
+                if (!cell || cell.hasAttribute('colspan')) return;
+                const enabled = Boolean(row.children[1] && row.children[1].querySelector('.bg-green-50'));
+                for (const button of cell.querySelectorAll('button')) {
+                    const kind = kindOf(button);
+                    if (!kind) continue;
+                    if (!button.querySelector('svg')) {
+                        for (const node of [...button.childNodes]) {
+                            if (node.nodeType === 3 && node.textContent.trim()) button.replaceChild(el('span', '', node.textContent.trim()), node);
+                        }
+                        for (const text of button.querySelectorAll(':scope > span')) text.classList.add('sr-only');
+                        button.prepend(svg(kind));
+                    }
+                    const name = button.textContent.trim();
+                    button.dataset.action = kind;
+                    button.dataset.enabled = String(enabled);
+                    button.title = name;
+                    button.setAttribute('aria-label', name);
+                }
+            };
             const label = () => {
                 const titles = [...table.querySelectorAll('thead th')].map((th) => th.textContent.trim());
                 for (const row of tokenBody.children) {
                     [...row.children].forEach((cell, index) => { if (!cell.hasAttribute('colspan')) cell.dataset.label = titles[index] || ''; });
+                    decorate(row);
                 }
             };
             new MutationObserver(label).observe(tokenBody, {childList: true});

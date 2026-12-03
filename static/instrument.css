@@ -308,7 +308,7 @@ body.instrument-app{padding-left:252px}
  .instrument-app #tokenTableBody td:first-child>div{max-width:150px}
 }
 @media(min-width:1150px) and (max-width:1299px){
- .instrument-account-sheet table :is(th,td):nth-child(6){display:none}
+ .instrument-account-sheet table :is(th,td):nth-child(4){display:none}
 }
 .instrument-app #tokenTableBody td:last-child>div{gap:2px}
 .instrument-app #tokenTableBody td:last-child button[data-action]{display:inline-flex;align-items:center;justify-content:center;gap:6px;width:30px;height:30px;padding:0;border:1px solid transparent;border-radius:8px;background:transparent;color:var(--c-muted)}
@@ -317,6 +317,8 @@ body.instrument-app{padding-left:252px}
 .instrument-app #tokenTableBody td:last-child button[data-action="trash"]:hover{background:rgba(255,133,133,.12)!important;color:var(--c-danger)!important}
 .instrument-app #tokenTableBody td:last-child button[data-action="power"][data-enabled="false"]{color:var(--c-accent)}
 .instrument-app #tokenTableBody td:last-child button[data-action]:focus-visible{outline:2px solid var(--c-accent);outline-offset:1px}
+.instrument-tip{position:fixed;z-index:200;max-width:260px;padding:8px 10px;border:1px solid var(--c-line-strong);border-radius:8px;background:#0b0f17;color:var(--c-text);font-size:12px;line-height:1.45;box-shadow:0 10px 24px rgba(0,0,0,.5);pointer-events:none}
+.instrument-tip[hidden]{display:none}
 .instrument-account-sheet table th:last-child{width:1%;white-space:nowrap}
 @media(max-width:1149px){
  .instrument-account-sheet table,.instrument-account-sheet #tokenTableBody,.instrument-account-sheet #tokenTableBody tr{display:block;width:100%}

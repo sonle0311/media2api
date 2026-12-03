@@ -153,7 +153,8 @@
                     const name = button.textContent.trim();
                     button.dataset.action = kind;
                     button.dataset.enabled = String(enabled);
-                    button.title = name;
+                    button.dataset.tip = I18n.t('shell.tip.' + (kind === 'power' ? (enabled ? 'disable' : 'enable') : kind === 'trash' ? 'delete' : kind));
+                    button.removeAttribute('title');
                     button.setAttribute('aria-label', name);
                 }
             };
@@ -167,6 +168,28 @@
             new MutationObserver(label).observe(tokenBody, {childList: true});
             window.addEventListener('languagechange', () => requestAnimationFrame(label));
             label();
+            // One floating tooltip, positioned from the hovered button, so the table's scroll box never clips it.
+            const tip = el('div', 'instrument-tip');
+            tip.setAttribute('role', 'tooltip');
+            tip.hidden = true;
+            document.body.append(tip);
+            const cards = matchMedia('(max-width:1149px)');
+            const showTip = (button) => {
+                if (cards.matches || !button.dataset.tip) return;
+                tip.textContent = button.dataset.tip;
+                tip.hidden = false;
+                const box = button.getBoundingClientRect();
+                const left = Math.min(Math.max(8, box.right - tip.offsetWidth), innerWidth - tip.offsetWidth - 8);
+                const above = box.top - tip.offsetHeight - 8;
+                tip.style.left = left + 'px';
+                tip.style.top = (above >= 8 ? above : box.bottom + 8) + 'px';
+            };
+            const hideTip = () => { tip.hidden = true; };
+            for (const [on, off] of [['mouseover', 'mouseout'], ['focusin', 'focusout']]) {
+                tokenBody.addEventListener(on, (event) => { const button = event.target.closest('button[data-tip]'); if (button) showTip(button); });
+                tokenBody.addEventListener(off, (event) => { if (event.target.closest('button[data-tip]')) hideTip(); });
+            }
+            window.addEventListener('scroll', hideTip, true);
         }
         // Settings: one column of sections with a sticky table of contents.
         const settings = document.getElementById('panelSettings');

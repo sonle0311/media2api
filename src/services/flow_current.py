@@ -754,7 +754,7 @@ class CurrentFlowClientMixin:
                 if is_missing_model and request_model_key != model_keys[-1]:
                     fallback_model_key = model_keys[-1]
                     debug_logger.log_warning(
-                        "[VIDEO] Flow 未找到 relaxed 模型 key，回退同一时长标准 key: "
+                        "[VIDEO] Flow không có khóa model relaxed, quay về khóa chuẩn cùng thời lượng: "
                         f"{request_model_key} -> {model_keys[-1]}"
                     )
                     continue

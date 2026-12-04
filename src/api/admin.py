@@ -1437,7 +1437,7 @@ async def refresh_at(token_id: int, token: str = Depends(verify_admin_token)):
     from ..core.config import config
     
     debug_logger.log_info(
-        f"[API] 手动刷新 AT 请求: token_id={token_id}, captcha_method={config.captcha_method}"
+        f"[API] Yêu cầu làm mới AT thủ công: token_id={token_id}, captcha_method={config.captcha_method}"
     )
     
     try:
@@ -1450,7 +1450,7 @@ async def refresh_at(token_id: int, token: str = Depends(verify_admin_token)):
             
             message = "Cookie 刷新并验证成功"
             
-            debug_logger.log_info(f"[API] AT 刷新成功: token_id={token_id}")
+            debug_logger.log_info(f"[API] Làm mới AT thành công: token_id={token_id}")
             
             return {
                 "success": True,
@@ -1464,7 +1464,7 @@ async def refresh_at(token_id: int, token: str = Depends(verify_admin_token)):
                 },
             }
         else:
-            debug_logger.log_error(f"[API] AT 刷新失败: token_id={token_id}")
+            debug_logger.log_error(f"[API] Làm mới AT thất bại: token_id={token_id}")
             
             snapshot = await token_manager.get_token(token_id)
             error_detail = _sanitize_refresh_result(
@@ -1475,7 +1475,7 @@ async def refresh_at(token_id: int, token: str = Depends(verify_admin_token)):
     except HTTPException:
         raise
     except Exception as e:
-        debug_logger.log_error(f"[API] 刷新AT异常: {str(e)}")
+        debug_logger.log_error(f"[API] Lỗi khi làm mới AT: {str(e)}")
         raise HTTPException(status_code=500, detail=f"刷新AT失败: {str(e)}")
 
 

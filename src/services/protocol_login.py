@@ -205,7 +205,7 @@ class ProtocolLogin:
             ):
                 # 邮箱以 Flow 页面为准，调用方据此自动更正本地账号信息。
                 debug_logger.log_warning(
-                    f"[PROTOCOL_LOGIN] 登录账号已变更: {expected_email} -> {account_email}"
+                    f"[PROTOCOL_LOGIN] Tài khoản đăng nhập đã thay đổi: {expected_email} -> {account_email}"
                 )
             digest = hashlib.sha256(refreshed_cookies.encode("utf-8")).hexdigest()[:32]
             return {
@@ -215,7 +215,7 @@ class ProtocolLogin:
                 "google_cookies": refreshed_cookies,
             }
         except Exception as exc:
-            debug_logger.log_error(f"[PROTOCOL_LOGIN] Flow Cookie 验证异常: {exc}")
+            debug_logger.log_error(f"[PROTOCOL_LOGIN] Lỗi khi xác thực Flow Cookie: {exc}")
             error = f"{type(exc).__name__}: {exc}" if str(exc) else type(exc).__name__
             return {"success": False, "error": error}
 

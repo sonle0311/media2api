@@ -13,6 +13,13 @@ _FAILOVER_SUMMARY_TEMPLATES = {
 }
 
 
+def default_language() -> str:
+    """Language used when a request names none, from [server] default_language in setting.toml."""
+    from .config import config
+
+    return config.default_language
+
+
 def negotiate_language(header: str = "") -> str:
     """Choose a supported language using Accept-Language quality weights."""
     choices = []
@@ -34,7 +41,7 @@ def negotiate_language(header: str = "") -> str:
             choices.append((quality, -index, "en"))
         elif language == "vi" or language.startswith("vi-"):
             choices.append((quality, -index, "vi"))
-    return max(choices)[2] if choices else "zh-CN"
+    return max(choices)[2] if choices else default_language()
 
 
 @lru_cache(maxsize=1)
@@ -87,7 +94,7 @@ def translate_message(message: str, language: str = "zh-CN", *, _depth: int = 0)
                 # Unknown diagnostics and user-provided text remain untouched.
                 details = []
                 for detail in params["details"].split(", "):
-                    reason = re.fullmatch(r"(#\d+) (配额耗尽|触发风控)", detail)
+                    reason = re.fullmatch(r"(#\d+) (配额耗尽|触发风控|无该模型权限)", detail)
                     details.append(
                         f"{reason[1]} {catalog[reason[2]]}" if reason else detail
                     )
@@ -114,6 +121,12 @@ def _translate_payload(payload, language):
     error = payload.get("error")
     if isinstance(error, dict) and isinstance(error.get("message"), str):
         error["message"] = translate_message(error["message"], language)
+    # GET /v1/jobs lists jobs whose failure text sits under data[].error.message.
+    if isinstance(payload.get("data"), list):
+        for item in payload["data"]:
+            job_error = item.get("error") if isinstance(item, dict) else None
+            if isinstance(job_error, dict) and isinstance(job_error.get("message"), str):
+                job_error["message"] = translate_message(job_error["message"], language)
     return payload
 
 
@@ -126,6 +139,8 @@ class I18nMiddleware:
     async def __call__(self, scope, receive, send):
         path = scope.get("path", "")
         is_admin = path.startswith("/api/") and not path.startswith("/api/logs")
+        # A failed job is answered with HTTP 200: its stored error text is translated like an error response.
+        is_job = path.startswith("/v1/jobs")
         is_generation = path == "/models" or path.startswith(
             ("/v1/", "/v1beta/", "/models/")
         )
@@ -154,7 +169,7 @@ class I18nMiddleware:
                     b"",
                 )
                 if b"application/json" not in content_type or (
-                    not is_admin and message["status"] < 400
+                    not is_admin and not is_job and message["status"] < 400
                 ):
                     await send(message)
                     return

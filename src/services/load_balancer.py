@@ -75,8 +75,8 @@ class LoadBalancer:
         else:
             self._quota_credits[key] = credits
         debug_logger.log_warning(
-            f"[LOAD_BALANCER] Token {token_id} {scope} 配额耗尽 (余额: {credits})，"
-            f"冷却 {int(seconds)}s 内优先使用其他账号"
+            f"[LOAD_BALANCER] Token {token_id} {scope} hết hạn mức (số dư: {credits}), "
+            f"trong {int(seconds)}s tới ưu tiên dùng tài khoản khác"
         )
 
     def mark_risk_cooldown(
@@ -95,8 +95,8 @@ class LoadBalancer:
         if self._quota_cooldown.get(key, 0) < expires_at:
             self._quota_cooldown[key] = expires_at
         debug_logger.log_warning(
-            f"[LOAD_BALANCER] Token {token_id} {scope} 连续第 {streak} 次触发风控，"
-            f"冷却 {int(seconds)}s 内优先使用其他账号"
+            f"[LOAD_BALANCER] Token {token_id} {scope} bị kiểm soát rủi ro lần thứ {streak} liên tiếp, "
+            f"trong {int(seconds)}s tới ưu tiên dùng tài khoản khác"
         )
         return seconds
 
@@ -258,10 +258,10 @@ class LoadBalancer:
 
             available = service.describe_routes() or "none"
             if route_key:
-                return False, f"扩展路由 {route_key} 未连接（可用路由: {available}）"
-            return False, f"扩展路由未配置或匿名插件未连接（可用路由: {available}）"
+                return False, f"Route extension {route_key} chưa kết nối (route khả dụng: {available})"
+            return False, f"Route extension chưa cấu hình hoặc plugin ẩn danh chưa kết nối (route khả dụng: {available})"
         except Exception as exc:
-            return False, f"扩展路由检查失败: {exc}"
+            return False, f"Kiểm tra route extension thất bại: {exc}"
 
     async def select_token(
         self,
@@ -294,17 +294,17 @@ class LoadBalancer:
             Selected token or None if no available tokens
         """
         debug_logger.log_info(
-            f"[LOAD_BALANCER] 开始选择Token (图片生成={for_image_generation}, "
-            f"视频生成={for_video_generation}, 模型={model}, 预占槽位={reserve})"
+            f"[LOAD_BALANCER] Bắt đầu chọn Token (tạo ảnh={for_image_generation}, "
+            f"tạo video={for_video_generation}, model={model}, giữ chỗ={reserve})"
         )
 
         active_tokens = await self.token_manager.get_active_tokens()
         debug_logger.log_info(
-            f"[LOAD_BALANCER] 获取到 {len(active_tokens)} 个活跃Token"
+            f"[LOAD_BALANCER] Lấy được {len(active_tokens)} Token đang hoạt động"
         )
 
         if not active_tokens:
-            debug_logger.log_info(f"[LOAD_BALANCER] ❌ 没有活跃的Token")
+            debug_logger.log_info(f"[LOAD_BALANCER] ❌ Không có Token nào đang hoạt động")
             return None
 
         available_tokens = []
@@ -315,17 +315,17 @@ class LoadBalancer:
 
         for token in active_tokens:
             if token.id in excluded:
-                filtered_reasons[token.id] = "本次请求已失败过"
+                filtered_reasons[token.id] = "đã thất bại trong yêu cầu này"
                 continue
             normalized_tier = normalize_user_paygate_tier(token.user_paygate_tier)
             if model and not supports_model_for_tier(model, normalized_tier):
                 filtered_reasons[token.id] = (
-                    "账号等级不足，需要 " + get_paygate_tier_label(required_tier)
+                    "Hạng tài khoản không đủ, cần " + get_paygate_tier_label(required_tier)
                 )
                 continue
             if for_image_generation:
                 if not token.image_enabled:
-                    filtered_reasons[token.id] = "图片生成已禁用"
+                    filtered_reasons[token.id] = "đã tắt tạo ảnh"
                     continue
 
                 route_ok, route_reason = await self._check_extension_route(token)
@@ -338,12 +338,12 @@ class LoadBalancer:
                     and self.concurrency_manager
                     and not await self.concurrency_manager.can_use_image(token.id)
                 ):
-                    filtered_reasons[token.id] = "图片并发已满"
+                    filtered_reasons[token.id] = "số lượt tạo ảnh đồng thời đã đầy"
                     continue
 
             if for_video_generation:
                 if not token.video_enabled:
-                    filtered_reasons[token.id] = "视频生成已禁用"
+                    filtered_reasons[token.id] = "đã tắt tạo video"
                     continue
 
                 route_ok, route_reason = await self._check_extension_route(token)
@@ -356,7 +356,7 @@ class LoadBalancer:
                     and self.concurrency_manager
                     and not await self.concurrency_manager.can_use_video(token.id)
                 ):
-                    filtered_reasons[token.id] = "视频并发已满"
+                    filtered_reasons[token.id] = "số lượt tạo video đồng thời đã đầy"
                     continue
 
             inflight, remaining = await self._get_token_load(
@@ -378,13 +378,13 @@ class LoadBalancer:
             )
 
         if filtered_reasons:
-            debug_logger.log_info(f"[LOAD_BALANCER] 已过滤Token:")
+            debug_logger.log_info(f"[LOAD_BALANCER] Token đã bị lọc:")
             for token_id, reason in filtered_reasons.items():
                 debug_logger.log_info(f"[LOAD_BALANCER]   - Token {token_id}: {reason}")
 
         if not available_tokens:
             debug_logger.log_info(
-                f"[LOAD_BALANCER] ❌ 没有可用的Token (图片生成={for_image_generation}, 视频生成={for_video_generation})"
+                f"[LOAD_BALANCER] ❌ Không có Token khả dụng (tạo ảnh={for_image_generation}, tạo video={for_video_generation})"
             )
             return None
 
@@ -437,7 +437,7 @@ class LoadBalancer:
         # 配额冷却中的 token 排到最后（稳定排序，保持上面的顺序）
         available_tokens.sort(key=lambda item: 1 if item["quota_cooldown"] else 0)
 
-        debug_logger.log_info("[LOAD_BALANCER] 候选Token负载:")
+        debug_logger.log_info("[LOAD_BALANCER] Tải của các Token ứng viên:")
         for item in available_tokens:
             token = item["token"]
             remaining = "unlimited" if item["remaining"] is None else item["remaining"]
@@ -456,7 +456,7 @@ class LoadBalancer:
             token = await self.token_manager.ensure_valid_token(token)
             if not token:
                 debug_logger.log_info(
-                    f"[LOAD_BALANCER] 跳过 Token {token_id}: AT无效或已过期"
+                    f"[LOAD_BALANCER] Bỏ qua Token {token_id}: AT không hợp lệ hoặc đã hết hạn"
                 )
                 continue
 
@@ -464,7 +464,7 @@ class LoadBalancer:
                 token.id, for_image_generation, for_video_generation
             ):
                 debug_logger.log_info(
-                    f"[LOAD_BALANCER] 跳过 Token {token.id}: 预占槽位失败"
+                    f"[LOAD_BALANCER] Bỏ qua Token {token.id}: Giữ chỗ slot thất bại"
                 )
                 continue
 
@@ -476,13 +476,13 @@ class LoadBalancer:
                 )
 
             debug_logger.log_info(
-                f"[LOAD_BALANCER] ✅ 已选择Token {token.id} ({token.email}) - "
-                f"余额: {token.credits}, inflight={item['inflight']}"
+                f"[LOAD_BALANCER] ✅ Đã chọn Token {token.id} ({token.email}) - "
+                f"số dư: {token.credits}, inflight={item['inflight']}"
             )
             return token
 
         debug_logger.log_info(
-            f"[LOAD_BALANCER] ❌ 候选Token均不可用 (图片生成={for_image_generation}, 视频生成={for_video_generation})"
+            f"[LOAD_BALANCER] ❌ Tất cả Token ứng viên đều không dùng được (tạo ảnh={for_image_generation}, tạo video={for_video_generation})"
         )
         return None
 

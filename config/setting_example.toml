@@ -29,6 +29,8 @@ poll_interval = 3.0
 [server]
 host = "0.0.0.0"
 port = 8000
+# Language of API error messages when a request sends no Accept-Language header: zh-CN, en or vi
+default_language = "zh-CN"
 
 [debug]
 enabled = false

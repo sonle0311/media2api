@@ -63,8 +63,8 @@ class Config:
 
         if config_path.exists() and not config_path.is_file():
             print(
-                f"[Config] 检测到 {config_path} 不是普通文件，"
-                f"将回退到 {fallback_path.name}。请检查 Docker 挂载或本地配置路径。"
+                f"[Config] Phát hiện {config_path} không phải tệp thông thường, "
+                f"chuyển sang dùng {fallback_path.name}. Hãy kiểm tra điểm gắn Docker hoặc đường dẫn cấu hình cục bộ."
             )
             config_path = fallback_path
         elif not config_path.exists():
@@ -276,6 +276,16 @@ class Config:
     @property
     def server_port(self) -> int:
         return self._config["server"]["port"]
+
+    @property
+    def default_language(self) -> str:
+        """Language of API messages when the request names none: zh-CN (default), en or vi."""
+        value = str(self._config.get("server", {}).get("default_language", "zh-CN")).strip().lower()
+        if value in ("vi", "vi-vn"):
+            return "vi"
+        if value in ("en", "en-us", "en-gb"):
+            return "en"
+        return "zh-CN"
 
     @property
     def debug_enabled(self) -> bool:

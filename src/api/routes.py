@@ -377,7 +377,7 @@ async def retrieve_image_data(
         if not parsed.scheme:
             return None
     except Exception as exc:
-        debug_logger.log_warning(f"[CONTEXT] 本地缓存读取失败: {str(exc)}")
+        debug_logger.log_warning(f"[CONTEXT] Đọc bộ nhớ đệm cục bộ thất bại: {str(exc)}")
         return None
 
     proxy_url = None
@@ -385,7 +385,7 @@ async def retrieve_image_data(
         if file_cache and hasattr(file_cache, "_resolve_download_proxy"):
             proxy_url = await file_cache._resolve_download_proxy("image")
     except Exception as exc:
-        debug_logger.log_warning(f"[CONTEXT] 图片下载代理解析失败: {str(exc)}")
+        debug_logger.log_warning(f"[CONTEXT] Phân tích proxy tải ảnh thất bại: {str(exc)}")
 
     try:
         async with AsyncSession() as session:
@@ -406,10 +406,10 @@ async def retrieve_image_data(
             if response.status_code == 200 and response.content:
                 return response.content
             debug_logger.log_warning(
-                f"[CONTEXT] 图片下载失败，状态码: {response.status_code}"
+                f"[CONTEXT] Tải ảnh thất bại, mã trạng thái: {response.status_code}"
             )
     except Exception as exc:
-        debug_logger.log_error(f"[CONTEXT] 图片下载异常: {str(exc)}")
+        debug_logger.log_error(f"[CONTEXT] Lỗi khi tải ảnh: {str(exc)}")
 
     return None
 
@@ -535,7 +535,7 @@ async def _append_openai_reference_images(
     if not model_config or model_config["type"] != "image" or len(messages) <= 1:
         return images
 
-    debug_logger.log_info(f"[CONTEXT] 开始查找历史参考图，消息数量: {len(messages)}")
+    debug_logger.log_info(f"[CONTEXT] Bắt đầu tìm ảnh tham chiếu trong lịch sử, số tin nhắn: {len(messages)}")
 
     for msg in reversed(messages[:-1]):
         if msg.role == "assistant" and isinstance(msg.content, str):
@@ -553,14 +553,14 @@ async def _append_openai_reference_images(
                     if downloaded_bytes:
                         images.insert(0, downloaded_bytes)
                         debug_logger.log_info(
-                            f"[CONTEXT] ✅ 添加历史参考图: {image_url}"
+                            f"[CONTEXT] ✅ Đã thêm ảnh tham chiếu từ lịch sử: {image_url}"
                         )
                         return images
                     debug_logger.log_warning(
-                        f"[CONTEXT] 图片下载失败或为空，尝试下一个: {image_url}"
+                        f"[CONTEXT] Tải ảnh thất bại hoặc ảnh rỗng, thử ảnh tiếp theo: {image_url}"
                     )
                 except Exception as exc:
-                    debug_logger.log_error(f"[CONTEXT] 处理参考图时出错: {str(exc)}")
+                    debug_logger.log_error(f"[CONTEXT] Lỗi khi xử lý ảnh tham chiếu: {str(exc)}")
     return images
 
 
@@ -628,7 +628,7 @@ def _resolve_request_model(
             detail=f"模型 {resolved_model} 已于 {retired['retires_on']} 被 Flow 下线",
         )
     if resolved_model != model:
-        debug_logger.log_info(f"[ROUTE] 模型名已转换: {model} → {resolved_model}")
+        debug_logger.log_info(f"[ROUTE] Đã chuyển đổi tên model: {model} → {resolved_model}")
     return resolved_model
 
 
@@ -730,7 +730,7 @@ async def _normalize_gemini_request(
     if system_instruction:
         if media_model and _should_ignore_media_system_instruction(system_instruction):
             debug_logger.log_warning(
-                f"[GEMINI] 忽略媒体模型的 systemInstruction: model={resolved_model}, len={len(system_instruction)}"
+                f"[GEMINI] Bỏ qua systemInstruction của model media: model={resolved_model}, len={len(system_instruction)}"
             )
         else:
             if media_model:

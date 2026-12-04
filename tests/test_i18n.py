@@ -34,7 +34,18 @@ from src.core.i18n import I18nMiddleware, negotiate_language, translate_message
     ],
 )
 def test_language_negotiation(header, expected):
-    assert negotiate_language(header) == expected
+    # The fallback is the configured default; pin it so a local setting.toml cannot change the result.
+    with patch("src.core.i18n.default_language", return_value="zh-CN"):
+        assert negotiate_language(header) == expected
+
+
+@pytest.mark.parametrize(("configured", "expected"), [("vi", "vi"), ("en", "en"), ("zh-CN", "zh-CN"), ("fr", "zh-CN")])
+def test_request_without_language_gets_the_configured_default(configured, expected):
+    from src.core.config import config
+
+    with patch.dict(config._config["server"], {"default_language": configured}):
+        assert negotiate_language("") == expected
+        assert negotiate_language("en") == "en"
 
 
 def test_catalogs_have_matching_keys_and_interpolation_parameters():
@@ -110,6 +121,32 @@ def test_model_list_aliases_localize_authentication_errors(path, language, messa
             assert response.json() == {"detail": message}
             assert response.headers["content-language"] == language
             assert "Accept-Language" in response.headers["vary"]
+
+    asyncio.run(check())
+
+
+def test_failed_job_error_is_translated_although_the_response_is_http_200():
+    app = FastAPI()
+    app.add_middleware(I18nMiddleware)
+    failure = "生成失败: 图片生成请求失败"
+
+    @app.get("/v1/jobs/{job_id}")
+    async def job(job_id: str):
+        return {"id": job_id, "status": "failed", "error": {"message": failure, "code": "generation_failed"},
+                "result": {"message": failure}}
+
+    @app.get("/v1/jobs")
+    async def jobs():
+        return {"object": "list", "data": [{"id": "job_1", "status": "failed", "error": {"message": failure}}]}
+
+    async def check():
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://localhost") as client:
+            single = await client.get("/v1/jobs/job_1", headers={"Accept-Language": "vi"})
+            listed = await client.get("/v1/jobs", headers={"Accept-Language": "en"})
+        assert single.json()["error"]["message"] == "Tạo nội dung thất bại: Yêu cầu tạo ảnh thất bại"
+        assert single.json()["error"]["code"] == "generation_failed"
+        assert single.json()["result"] == {"message": failure}  # generated content is never translated
+        assert listed.json()["data"][0]["error"]["message"] == "Generation failed: The image generation request failed"
 
     asyncio.run(check())
 

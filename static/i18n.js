@@ -17,7 +17,7 @@
         '{error}（已尝试 {count} 个账号均失败: {details}；没有其他可切换的账号）',
         '{error}（已尝试 {count} 个账号均失败: {details}）',
     ]);
-    const failoverReasons = new Set(['配额耗尽', '触发风控']);
+    const failoverReasons = new Set(['配额耗尽', '触发风控', '无该模型权限']);
 
     function normalize(language) {
         const value = String(language || '').toLowerCase();

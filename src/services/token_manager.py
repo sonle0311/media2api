@@ -414,7 +414,7 @@ class TokenManager:
                     await service.stop_resident_mode(project_id)
             except Exception as e:
                 debug_logger.log_warning(
-                    f"[DELETE_TOKEN] 清理 personal 浏览器状态失败: {e}"
+                    f"[DELETE_TOKEN] Không dọn được trạng thái trình duyệt personal: {e}"
                 )
 
     async def enable_token(self, token_id: int):
@@ -511,7 +511,7 @@ class TokenManager:
                     st = identity["st"]
                 except Exception as e:
                     debug_logger.log_warning(
-                        f"[ADD_TOKEN] 自动获取账号邮箱失败，使用占位邮箱: {e}"
+                        f"[ADD_TOKEN] Không tự lấy được email tài khoản, dùng email giữ chỗ: {e}"
                     )
                     account_hash = hashlib.sha256(
                         google_cookies.encode("utf-8")
@@ -750,7 +750,7 @@ class TokenManager:
         }))
         if auto_enable_on_update and credential_updated and token and not token.is_active:
             debug_logger.log_info(
-                f"[UPDATE_TOKEN] Token {token_id} 已更新凭证，自动恢复为启用状态"
+                f"[UPDATE_TOKEN] Token {token_id} đã cập nhật thông tin xác thực, tự động bật lại"
             )
             update_fields["is_active"] = True
             update_fields["ban_reason"] = None
@@ -766,7 +766,7 @@ class TokenManager:
     def _should_refresh_at(self, token: Token) -> bool:
         """根据当前 token 快照判断是否需要刷新 AT。"""
         if not token.at:
-            debug_logger.log_info(f"[AT_CHECK] Token {token.id}: AT不存在,需要刷新")
+            debug_logger.log_info(f"[AT_CHECK] Token {token.id}: Chưa có AT, cần làm mới")
             return True
 
         if self._is_frontend_session_at(token):
@@ -785,14 +785,14 @@ class TokenManager:
             if datetime.now(timezone.utc) < due:
                 return False
             debug_logger.log_info(
-                f"[AT_CHECK] Token {token.id}: Cookie 刷新周期已到 "
-                f"(间隔 {interval_minutes} 分钟),需要刷新"
+                f"[AT_CHECK] Token {token.id}: Đã đến chu kỳ làm mới Cookie "
+                f"(chu kỳ {interval_minutes} phút), cần làm mới"
             )
             return True
 
         if not token.at_expires:
             debug_logger.log_info(
-                f"[AT_CHECK] Token {token.id}: AT过期时间未知,尝试刷新"
+                f"[AT_CHECK] Token {token.id}: Chưa rõ thời điểm AT hết hạn, thử làm mới"
             )
             return True
 
@@ -805,8 +805,8 @@ class TokenManager:
         time_until_expiry = at_expires_aware - now
         if time_until_expiry.total_seconds() < 3600:
             debug_logger.log_info(
-                f"[AT_CHECK] Token {token.id}: AT即将过期 "
-                f"(剩余 {time_until_expiry.total_seconds():.0f} 秒),需要刷新"
+                f"[AT_CHECK] Token {token.id}: AT sắp hết hạn "
+                f"(còn {time_until_expiry.total_seconds():.0f} giây), cần làm mới"
             )
             return True
 
@@ -883,7 +883,7 @@ class TokenManager:
                 return None
             except Exception as e:
                 debug_logger.log_warning(
-                    f"[AT_CHECK] Token {token.id}: 本地判定未过期，但上游校验失败，准备刷新 AT/ST - {e}"
+                    f"[AT_CHECK] Token {token.id}: Kiểm tra cục bộ thấy chưa hết hạn nhưng upstream xác thực thất bại, chuẩn bị làm mới AT/ST - {e}"
                 )
 
         latest = await self.db.get_token(token.id)
@@ -1018,7 +1018,7 @@ class TokenManager:
             True if refresh successful AND AT is valid, False otherwise
         """
         try:
-            debug_logger.log_info(f"[AT_REFRESH] Token {token_id}: 开始刷新AT...")
+            debug_logger.log_info(f"[AT_REFRESH] Token {token_id}: Bắt đầu làm mới AT...")
 
             # 使用ST转AT
             token = token or await self.db.get_token(token_id)
@@ -1068,7 +1068,7 @@ class TokenManager:
                 error_msg = str(verify_err)
                 if "401" in error_msg or "UNAUTHENTICATED" in error_msg:
                     debug_logger.log_warning(
-                        f"[AT_REFRESH] Token {token_id}: AT 验证失败 (401)，ST 可能已过期"
+                        f"[AT_REFRESH] Token {token_id}: Xác thực AT thất bại (401), ST có thể đã hết hạn"
                     )
                     self._last_at_refresh_error[token_id] = (
                         f"AT 验证失败 (401 UNAUTHENTICATED): {error_msg}"
@@ -1078,7 +1078,7 @@ class TokenManager:
                 else:
                     # 其他错误（如网络问题），仍视为成功
                     debug_logger.log_warning(
-                        f"[AT_REFRESH] Token {token_id}: AT 验证时发生非认证错误: {error_msg}"
+                        f"[AT_REFRESH] Token {token_id}: Xác thực AT gặp lỗi không phải lỗi xác thực: {error_msg}"
                     )
 
             if rotated_cookies:
@@ -1120,10 +1120,10 @@ class TokenManager:
                     ))
                 self._mark_at_valid(token_id, token=validated_token)
                 debug_logger.log_info(
-                    f"[AT_REFRESH] Token {token_id}: AT 验证成功（余额: {credits_result.get('credits', 0)}）"
+                    f"[AT_REFRESH] Token {token_id}: Xác thực AT thành công (số dư: {credits_result.get('credits', 0)})"
                 )
-            debug_logger.log_info(f"[AT_REFRESH] Token {token_id}: AT刷新成功")
-            debug_logger.log_info(f"  - 新过期时间: {new_at_expires}")
+            debug_logger.log_info(f"[AT_REFRESH] Token {token_id}: Làm mới AT thành công")
+            debug_logger.log_info(f"  - Thời điểm hết hạn mới: {new_at_expires}")
             self._last_at_refresh_error.pop(token_id, None)
             record_token_refresh("at", "success")
             return True
@@ -1131,7 +1131,7 @@ class TokenManager:
         except Exception as e:
             self._last_at_refresh_error[token_id] = f"{type(e).__name__}: {e}"
             debug_logger.log_error(
-                f"[AT_REFRESH] Token {token_id}: AT刷新失败 - {str(e)}"
+                f"[AT_REFRESH] Token {token_id}: Làm mới AT thất bại - {str(e)}"
             )
             record_token_refresh("at", "failure")
             return False
@@ -1227,8 +1227,8 @@ class TokenManager:
                     f"请先处理重复账号"
                 )
             debug_logger.log_warning(
-                f"[COOKIE_REFRESH] Token {token_id}: 自动更新登录邮箱 "
-                f"{expected_raw or '<空>'} -> {observed_raw}"
+                f"[COOKIE_REFRESH] Token {token_id}: Tự cập nhật email đăng nhập "
+                f"{expected_raw or '<trống>'} -> {observed_raw}"
             )
 
         new_st = "frontend-" + hashlib.sha256(cookies.encode("utf-8")).hexdigest()[:32]
@@ -1272,7 +1272,7 @@ class TokenManager:
         self._mark_at_valid(token_id, token=token.model_copy(update=updates))
         self._last_at_refresh_error.pop(token_id, None)
         record_token_refresh("st", "success")
-        debug_logger.log_info(f"[COOKIE_REFRESH] Token {token_id}: Cookie 刷新并验证成功")
+        debug_logger.log_info(f"[COOKIE_REFRESH] Token {token_id}: Làm mới và xác thực Cookie thành công")
         return new_st
 
     async def save_managed_browser_cookies(
@@ -1336,7 +1336,7 @@ class TokenManager:
         except Exception as exc:
             error = f"{type(exc).__name__}: {exc}" if str(exc) else type(exc).__name__
             await self._record_cookie_refresh_failure(token, error)
-            debug_logger.log_warning(f"[COOKIE_REFRESH] Token {token_id}: 协议刷新失败 - {exc}")
+            debug_logger.log_warning(f"[COOKIE_REFRESH] Token {token_id}: Làm mới bằng giao thức thất bại - {exc}")
             return None
 
     async def _try_refresh_st(self, token_id: int, token: Token) -> Optional[str]:
@@ -1364,7 +1364,7 @@ class TokenManager:
         except Exception as exc:
             error = f"{type(exc).__name__}: {exc}" if str(exc) else type(exc).__name__
             await self._record_cookie_refresh_failure(token, error)
-            debug_logger.log_warning(f"[COOKIE_REFRESH] Token {token_id}: 浏览器刷新失败 - {error}")
+            debug_logger.log_warning(f"[COOKIE_REFRESH] Token {token_id}: Làm mới bằng trình duyệt thất bại - {error}")
             return None
 
     async def refresh_cookies(self, token_id: int) -> bool:
@@ -1407,7 +1407,7 @@ class TokenManager:
         try:
             refresh_config = await self.db.get_token_refresh_config()
         except Exception as e:
-            debug_logger.log_warning(f"[PROTOCOL_REFRESH] 读取刷新配置失败: {e}")
+            debug_logger.log_warning(f"[PROTOCOL_REFRESH] Không đọc được cấu hình làm mới: {e}")
             return
 
         if not refresh_config or not refresh_config.enabled:
@@ -1444,7 +1444,7 @@ class TokenManager:
                 await self._refresh_protocol_token(token, now)
             except Exception as e:
                 debug_logger.log_error(
-                    f"[PROTOCOL_REFRESH] Token {getattr(token, 'id', '?')}: 后台刷新异常 - {e}"
+                    f"[PROTOCOL_REFRESH] Token {getattr(token, 'id', '?')}: Lỗi khi làm mới nền - {e}"
                 )
 
     async def _protocol_refresh_loop(self) -> None:
@@ -1455,7 +1455,7 @@ class TokenManager:
             except asyncio.CancelledError:
                 raise
             except Exception as e:
-                debug_logger.log_error(f"[PROTOCOL_REFRESH] 后台任务异常 - {e}")
+                debug_logger.log_error(f"[PROTOCOL_REFRESH] Tác vụ nền gặp lỗi - {e}")
 
     def start_protocol_refresher(self) -> None:
         if self._protocol_refresher_task and not self._protocol_refresher_task.done():
@@ -1475,7 +1475,7 @@ class TokenManager:
         except asyncio.CancelledError:
             pass
         except Exception as e:
-            debug_logger.log_warning(f"[PROTOCOL_REFRESH] 停止后台任务时出错: {e}")
+            debug_logger.log_warning(f"[PROTOCOL_REFRESH] Lỗi khi dừng tác vụ nền: {e}")
 
     async def ensure_project_exists(self, token_id: int) -> str:
         """Ensure a token has a pooled set of projects and return one in round-robin order."""
@@ -1558,7 +1558,7 @@ class TokenManager:
             token_id: Token ID
         """
         debug_logger.log_warning(
-            f"[429_BAN] 禁用Token {token_id} (原因: 429 Rate Limit)"
+            f"[429_BAN] Tắt Token {token_id} (lý do: 429 Rate Limit)"
         )
         await self.db.update_token(
             token_id,
@@ -1628,7 +1628,7 @@ class TokenManager:
                         updates["credits"] = session["credits"]
                 except Exception as exc:
                     debug_logger.log_info(
-                        f"[AUTO_UNBAN] Token {token.id} Cookie 校验失败，保留禁用状态: {exc}"
+                        f"[AUTO_UNBAN] Token {token.id} xác thực Cookie thất bại, giữ nguyên trạng thái tắt: {exc}"
                     )
                     continue
             elif token.at_expires and self._as_utc(token.at_expires) <= now:
@@ -1641,7 +1641,7 @@ class TokenManager:
                 if updates:
                     self._mark_at_valid(token.id, token=token.model_copy(update=updates))
                 await self.db.reset_error_count(token.id)
-                debug_logger.log_info(f"[AUTO_UNBAN] 解禁Token {token.id} (禁用时间: {banned_at})")
+                debug_logger.log_info(f"[AUTO_UNBAN] Bật lại Token {token.id} (thời điểm bị tắt: {banned_at})")
 
     # ========== 余额刷新 ==========
 

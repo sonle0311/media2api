@@ -1690,7 +1690,7 @@ class GenerationHandler:
                 completed_at=time.time(),
             )
         except Exception as exc:
-            debug_logger.log_error(f"[VIDEO] 更新任务失败状态失败: {exc}")
+            debug_logger.log_error(f"[VIDEO] Không cập nhật được trạng thái thất bại của tác vụ: {exc}")
 
     async def check_token_availability(self, is_image: bool, is_video: bool) -> bool:
         """检查Token可用性
@@ -1771,7 +1771,7 @@ class GenerationHandler:
             "has_images": images is not None and len(images) > 0,
         }
         debug_logger.log_info(
-            f"[GENERATION] 开始生成 - 模型: {model}, 类型: {generation_type}, Prompt: {prompt[:50]}..."
+            f"[GENERATION] Bắt đầu tạo - model: {model}, loại: {generation_type}, Prompt: {prompt[:50]}..."
         )
 
         # 向用户展示开始信息
@@ -1836,7 +1836,7 @@ class GenerationHandler:
             ):
                 self.flow_client.clear_request_fingerprint()
             # 选择本次尝试的 Token
-            debug_logger.log_info(f"[GENERATION] 正在选择可用Token...")
+            debug_logger.log_info(f"[GENERATION] Đang chọn Token khả dụng...")
             token_select_started_at = time.time()
 
             select_kwargs = self._select_kwargs(
@@ -1919,7 +1919,7 @@ class GenerationHandler:
                 yield self._create_error_response(error_msg, status_code=503)
                 return
 
-            debug_logger.log_info(f"[GENERATION] 已选择Token: {token.id} ({token.email})")
+            debug_logger.log_info(f"[GENERATION] Đã chọn Token: {token.id} ({token.email})")
             # Keep ownership independent of validation replacing/clearing token.
             reserved_token_id = token.id
             try:
@@ -1931,7 +1931,7 @@ class GenerationHandler:
                     response_extra={"token_email": token.email},
                 )
                 # 3. 确保AT有效
-                debug_logger.log_info(f"[GENERATION] 检查Token AT有效性...")
+                debug_logger.log_info(f"[GENERATION] Kiểm tra AT của Token còn hiệu lực...")
                 if stream:
                     yield self._create_stream_chunk("初始化生成环境...\n")
 
@@ -1961,7 +1961,7 @@ class GenerationHandler:
                     await ledger.ensure_baseline(token)
 
                 # 4. 确保Project存在
-                debug_logger.log_info(f"[GENERATION] 检查/创建Project...")
+                debug_logger.log_info(f"[GENERATION] Kiểm tra/tạo Project...")
 
                 if not supports_model_for_tier(model, token.user_paygate_tier):
                     required_tier = get_required_paygate_tier_for_model(model)
@@ -2005,7 +2005,7 @@ class GenerationHandler:
                 # 5. 根据类型处理
                 generation_pipeline_started_at = time.time()
                 if generation_type == "image":
-                    debug_logger.log_info(f"[GENERATION] 开始图片生成流程...")
+                    debug_logger.log_info(f"[GENERATION] Bắt đầu quy trình tạo ảnh...")
                     async for chunk in self._handle_image_generation(
                         token,
                         project_id,
@@ -2026,7 +2026,7 @@ class GenerationHandler:
                             token, client_key_id=int(client_key_id or 0), model=model, kind="image",
                         ))
                 else:  # video
-                    debug_logger.log_info(f"[GENERATION] 开始视频生成流程...")
+                    debug_logger.log_info(f"[GENERATION] Bắt đầu quy trình tạo video...")
                     async for chunk in self._handle_video_generation(
                         token,
                         project_id,
@@ -2050,7 +2050,7 @@ class GenerationHandler:
                 if not generation_result.get("success"):
                     error_msg = generation_result.get("error_message") or "生成未成功完成"
                     debug_logger.log_warning(
-                        f"[GENERATION] 生成未成功，不扣次数: {error_msg}"
+                        f"[GENERATION] Tạo không thành công, không trừ lượt: {error_msg}"
                     )
                     if token and self._should_count_token_error(error_msg):
                         await self.token_manager.record_error(token.id)
@@ -2088,7 +2088,7 @@ class GenerationHandler:
                     token.id, "video" if is_video else "image"
                 )
 
-                debug_logger.log_info(f"[GENERATION] ✅ 生成成功完成")
+                debug_logger.log_info(f"[GENERATION] ✅ Tạo xong thành công")
 
                 # 7. 记录成功日志
                 duration = time.time() - start_time
@@ -2174,7 +2174,7 @@ class GenerationHandler:
                 raise
             except Exception as e:
                 error_msg = f"生成失败: {str(e)}"
-                debug_logger.log_error(f"[GENERATION] 生成失败: {error_msg}")
+                debug_logger.log_error(f"[GENERATION] Tạo thất bại: {error_msg}")
                 is_quota_error = self._is_quota_exhausted_error(e)
                 is_access_denied = self._is_model_access_denied_error(e)
                 stale_uploads = (
@@ -2232,7 +2232,7 @@ class GenerationHandler:
                         and risk_failures < MAX_RISK_FAILOVER_ATTEMPTS
                     ):
                         debug_logger.log_warning(
-                            f"[GENERATION] Token {token.id} {failover_reason}，切换账号重试 "
+                            f"[GENERATION] Token {token.id} {failover_reason}, chuyển tài khoản thử lại "
                             f"({token_attempt + 2}/{MAX_TOKEN_FAILOVER_ATTEMPTS})"
                         )
                         if stream:
@@ -2248,7 +2248,7 @@ class GenerationHandler:
                         await self.token_manager.record_error(token.id)
                     else:
                         debug_logger.log_info(
-                            f"[GENERATION] 跳过 token 错误计数: token_id={token.id}, reason={str(e)[:200]}"
+                            f"[GENERATION] Bỏ qua việc tính lỗi cho token: token_id={token.id}, reason={str(e)[:200]}"
                         )
 
                 # 先将最终失败状态落库，再返回错误响应，避免日志停在 102。
@@ -2454,7 +2454,7 @@ class GenerationHandler:
             )
         except Exception as e:
             debug_logger.log_warning(
-                f"[GENERATION] 刷新 Token {token.id} 余额失败: {str(e)[:200]}"
+                f"[GENERATION] Làm mới số dư Token {token.id} thất bại: {str(e)[:200]}"
             )
             credits = getattr(token, "credits", None)
             return credits if isinstance(credits, int) else None
@@ -2697,7 +2697,7 @@ class GenerationHandler:
 
                         if encoded_image:
                             debug_logger.log_info(
-                                f"[UPSAMPLE] 图片已放大到 {resolution_name}"
+                                f"[UPSAMPLE] Đã nâng độ phân giải ảnh lên {resolution_name}"
                             )
 
                             if stream:
@@ -2816,7 +2816,7 @@ class GenerationHandler:
                                     )
                                 return
                         else:
-                            debug_logger.log_warning("[UPSAMPLE] 返回结果为空")
+                            debug_logger.log_warning("[UPSAMPLE] Kết quả trả về rỗng")
                             if stream:
                                 yield self._create_stream_chunk(
                                     f"⚠️ 放大失败，返回原图...\n"
@@ -2826,7 +2826,7 @@ class GenerationHandler:
                     except Exception as e:
                         error_str = str(e)
                         debug_logger.log_error(
-                            f"[UPSAMPLE] 放大失败 (尝试 {retry_attempt + 1}/{max_retries}): {error_str}"
+                            f"[UPSAMPLE] Nâng độ phân giải thất bại (lần thử {retry_attempt + 1}/{max_retries}): {error_str}"
                         )
                         
                         # 检查是否是可重试错误（403、reCAPTCHA、超时等）
@@ -2988,11 +2988,11 @@ class GenerationHandler:
                 if stream:
                     yield self._create_stream_chunk(f"{tier_message}\n")
                 debug_logger.log_info(
-                    f"[VIDEO] 账号层级模型调整: {original_model_key} -> {model_key}"
+                    f"[VIDEO] Điều chỉnh model theo hạng tài khoản: {original_model_key} -> {model_key}"
                 )
             elif user_tier == "PAYGATE_TIER_TWO" and original_model_key == model_key:
                 debug_logger.log_info(
-                    f"[VIDEO] TIER_TWO 账号，未找到有效 ultra 变体，保持模型: {model_key}"
+                    f"[VIDEO] Tài khoản TIER_TWO, không tìm thấy biến thể ultra hợp lệ, giữ nguyên model: {model_key}"
                 )
 
             # 更新 model_config 中的 model_key
@@ -3012,7 +3012,7 @@ class GenerationHandler:
                             "⚠️ 文生视频模型不支持上传图片,将忽略图片仅使用文本提示词生成\n"
                         )
                     debug_logger.log_warning(
-                        f"[T2V] 模型 {model_config['model_key']} 不支持图片,已忽略 {image_count} 张图片"
+                        f"[T2V] Model {model_config['model_key']} không hỗ trợ ảnh, đã bỏ qua {image_count} ảnh"
                     )
                 images = None  # 清空图片
                 image_count = 0
@@ -3061,7 +3061,7 @@ class GenerationHandler:
                     start_media_id = await self._upload_input_image(
                         token, images[0], model_config["aspect_ratio"], project_id, perf_trace
                     )
-                    debug_logger.log_info(f"[I2V] 仅上传首帧: {start_media_id}")
+                    debug_logger.log_info(f"[I2V] Chỉ tải lên khung đầu: {start_media_id}")
 
                 elif image_count == 2:
                     # 2张图: 首帧+尾帧
@@ -3074,7 +3074,7 @@ class GenerationHandler:
                         token, images[1], model_config["aspect_ratio"], project_id, perf_trace
                     )
                     debug_logger.log_info(
-                        f"[I2V] 上传首尾帧: {start_media_id}, {end_media_id}"
+                        f"[I2V] Tải lên khung đầu và khung cuối: {start_media_id}, {end_media_id}"
                     )
 
             # R2V: 多图处理
@@ -3095,7 +3095,7 @@ class GenerationHandler:
                         }
                     )
                 debug_logger.log_info(
-                    f"[R2V] 上传了 {len(reference_images)} 张参考图片"
+                    f"[R2V] Đã tải lên {len(reference_images)} ảnh tham chiếu"
                 )
 
             # Omni R2V: 参考图上传到 project，随后走当前参考图视频 RPC
@@ -3116,7 +3116,7 @@ class GenerationHandler:
                         }
                     )
                 debug_logger.log_info(
-                    f"[VIDEO OMNI-R2V] 上传了 {len(reference_images)} 张参考图片"
+                    f"[VIDEO OMNI-R2V] Đã tải lên {len(reference_images)} ảnh tham chiếu"
                 )
 
             # ========== 调用生成API ==========
@@ -3150,7 +3150,7 @@ class GenerationHandler:
                     if actual_model_key.endswith("_fl"):
                         actual_model_key = actual_model_key[:-3]
                     debug_logger.log_info(
-                        f"[I2V] 单帧模式，model_key: {model_config['model_key']} -> {actual_model_key}"
+                        f"[I2V] Chế độ một khung, model_key: {model_config['model_key']} -> {actual_model_key}"
                     )
                     result = await self.flow_client.generate_video_start_image(
                         at=token.at,
@@ -3212,7 +3212,7 @@ class GenerationHandler:
                     yield self._create_error_response(error_msg, status_code=400)
                     return
 
-                debug_logger.log_info(f"[{video_type.upper()}] 源视频: {video_media_id}")
+                debug_logger.log_info(f"[{video_type.upper()}] Video nguồn: {video_media_id}")
                 if stream:
                     yield self._create_stream_chunk(
                         f"视频{'续写' if video_type == 'extend' else '编辑'}任务提交中，源视频: {video_media_id[:8]}...\n"
@@ -3477,7 +3477,7 @@ class GenerationHandler:
                         )
                         error_msg = f"视频生成成功但获取媒体地址失败: {self._normalize_error_message(redirect_error)}"
                         debug_logger.log_warning(
-                            f"[VIDEO POLL] 获取视频URL失败: media={media_name}, error={redirect_error}"
+                            f"[VIDEO POLL] Không lấy được URL video: media={media_name}, error={redirect_error}"
                         )
                         await self._fail_video_task(
                             checked_operations, error_msg, persisted_task_id
@@ -3495,7 +3495,7 @@ class GenerationHandler:
                     try:
                         await self.video_sources.record(video_media_id, project_id, token.id)
                     except Exception as source_error:  # never fail a finished generation over bookkeeping
-                        debug_logger.log_warning(f"[VIDEO] 记录源视频归属失败: {source_error}")
+                        debug_logger.log_warning(f"[VIDEO] Không ghi được nguồn gốc của video nguồn: {source_error}")
 
                     if not video_url:
                         media_name_for_fetch = operation.get("mediaName") or operation[

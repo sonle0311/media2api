@@ -38,7 +38,7 @@ def test_generated_config_uses_initial_credentials_and_keeps_other_settings(tmp_
     assert config["global"]["admin_password"] == credentials()["FLOW2API_INITIAL_ADMIN_PASSWORD"]
     assert config["global"]["api_key"] == credentials()["FLOW2API_INITIAL_API_KEY"]
     assert config["global"]["admin_username"] == "operator"
-    assert config["server"] == {"host": "0.0.0.0", "port": 8000}
+    assert config["server"] == {"host": "0.0.0.0", "port": 8000, "default_language": "zh-CN"}
     assert config["flow"]["labs_base_url"] == "https://flow.google.com"
     if os.name != "nt":
         assert stat.S_IMODE(target.stat().st_mode) == 0o600

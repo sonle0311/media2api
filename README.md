@@ -210,7 +210,7 @@ Trang đăng nhập, trang quản trị và trang thử model đều hỗ trợ 
 
 Trang cài đặt của tiện ích mở rộng captcha trên trình duyệt cũng có tiếng Trung, tiếng Anh và tiếng Việt, tuỳ chọn được lưu riêng trong bộ nhớ cục bộ của tiện ích và khi chuyển ngôn ngữ thì cấu hình chưa lưu vẫn được giữ.
 
-Thông báo và lỗi của API quản trị hỗ trợ `Accept-Language: zh-CN` / `Accept-Language: en` / `Accept-Language: vi` (kể cả `vi-VN`), và trả về `Content-Language`. Ngôn ngữ không được hỗ trợ sẽ quay về tiếng Trung giản thể. Thông tin tài khoản, prompt, nội dung được tạo, nội dung gốc của nhật ký và các lỗi không xác định từ upstream được giữ nguyên; kết quả tạo và luồng SSE không đi qua bước dịch.
+Thông báo và lỗi của API quản trị hỗ trợ `Accept-Language: zh-CN` / `Accept-Language: en` / `Accept-Language: vi` (kể cả `vi-VN`), và trả về `Content-Language`. Khi yêu cầu không gửi `Accept-Language` hoặc gửi ngôn ngữ không được hỗ trợ, API dùng ngôn ngữ mặc định đặt bằng `default_language` trong mục `[server]` của `config/setting.toml` (`zh-CN`, `en` hoặc `vi`; mặc định là tiếng Trung giản thể). Lỗi của tác vụ `/v1/jobs` đã thất bại (HTTP 200) cũng được dịch theo cách này. Thông tin tài khoản, prompt, nội dung được tạo, nội dung gốc của nhật ký và các lỗi không xác định từ upstream được giữ nguyên; kết quả tạo và luồng SSE không đi qua bước dịch.
 
 Các từ điển dịch nằm ở `static/locales/`: `common.json` là văn bản dùng chung, `login.json` / `manage.json` / `test.json` tương ứng với ba trang, `backend.json` tương ứng với thông báo của API. Mỗi từ điển chứa `zh-CN`, `en` và `vi`, dùng văn bản gốc làm khoá thông báo; khi thêm bản dịch mới phải giữ nguyên các ký hiệu giữ chỗ như `{0}`.
 

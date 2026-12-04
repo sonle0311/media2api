@@ -445,7 +445,7 @@ class _FlowClientBase(FlowFrontendMixin):
             return st_value or None
         except Exception as e:
             debug_logger.log_warning(
-                f"[VIDEO WARMUP] 读取 Token-{token_id} 的 ST 失败: {e}"
+                f"[VIDEO WARMUP] Không đọc được ST của Token-{token_id}: {e}"
             )
             return None
 
@@ -597,7 +597,7 @@ class _FlowClientBase(FlowFrontendMixin):
             if isinstance(fingerprint, dict):
                 proxy_for_log = proxy_url if proxy_url else "direct"
                 debug_logger.log_info(
-                    f"[FINGERPRINT] 使用打码浏览器指纹提交请求: UA={headers.get('User-Agent', '')[:120]}, proxy={proxy_for_log}"
+                    f"[FINGERPRINT] Dùng dấu vân tay của trình duyệt captcha để gửi yêu cầu: UA={headers.get('User-Agent', '')[:120]}, proxy={proxy_for_log}"
                 )
             debug_logger.log_request(
                 method=method,
@@ -683,7 +683,7 @@ class _FlowClientBase(FlowFrontendMixin):
 
             if allow_urllib_fallback and self._should_fallback_to_urllib(error_msg):
                 debug_logger.log_warning(
-                    f"[HTTP FALLBACK] curl_cffi 请求失败，回退 urllib: {method.upper()} {url}"
+                    f"[HTTP FALLBACK] curl_cffi thất bại, quay về urllib: {method.upper()} {url}"
                 )
                 try:
                     return await asyncio.to_thread(
@@ -697,7 +697,7 @@ class _FlowClientBase(FlowFrontendMixin):
                     )
                 except Exception as fallback_error:
                     debug_logger.log_error(
-                        f"[HTTP FALLBACK] urllib 回退也失败: {fallback_error}"
+                        f"[HTTP FALLBACK] urllib dự phòng cũng thất bại: {fallback_error}"
                     )
                     raise Exception(
                         f"Flow API request failed: curl={error_msg}; urllib={fallback_error}"
@@ -863,7 +863,7 @@ class _FlowClientBase(FlowFrontendMixin):
             if isinstance(fingerprint, dict):
                 proxy_for_log = proxy_url if proxy_url else "direct"
                 debug_logger.log_info(
-                    f"[FINGERPRINT] 使用打码浏览器指纹提交文本请求: UA={headers.get('User-Agent', '')[:120]}, proxy={proxy_for_log}"
+                    f"[FINGERPRINT] Dùng dấu vân tay của trình duyệt captcha để gửi yêu cầu văn bản: UA={headers.get('User-Agent', '')[:120]}, proxy={proxy_for_log}"
                 )
             debug_logger.log_request(
                 method=method,
@@ -1334,8 +1334,8 @@ class _FlowClientBase(FlowFrontendMixin):
         if has_fingerprint_context and prefer_media_first:
             prefer_media_first = False
             debug_logger.log_info(
-                "[IMAGE] 检测到打码浏览器指纹上下文，首跳固定走打码链路；"
-                "媒体代理仅在网络超时时作为兜底回退。"
+                "[IMAGE] Phát hiện ngữ cảnh dấu vân tay của trình duyệt captcha, bước đầu luôn đi qua kênh captcha; "
+                "media proxy chỉ dùng làm phương án dự phòng khi mạng hết thời gian chờ."
             )
 
         last_error: Optional[Exception] = None
@@ -1351,7 +1351,7 @@ class _FlowClientBase(FlowFrontendMixin):
                     prefer_media_proxy = prefer_media_first
             else:
                 prefer_media_proxy = False
-            route_label = "媒体代理链路" if prefer_media_proxy else "打码链路"
+            route_label = "kênh media proxy" if prefer_media_proxy else "kênh captcha"
             http_attempt_started_at = time.time()
             http_attempt_info: Optional[Dict[str, Any]] = None
             if isinstance(attempt_trace, dict):
@@ -1457,12 +1457,12 @@ class _FlowClientBase(FlowFrontendMixin):
                 else:
                     next_prefer_media_proxy = prefer_media_proxy
                 next_route_label = (
-                    "媒体代理链路" if next_prefer_media_proxy else "打码链路"
+                    "kênh media proxy" if next_prefer_media_proxy else "kênh captcha"
                 )
                 debug_logger.log_warning(
-                    f"[IMAGE] 图片生成请求网络超时，准备快速重试 "
-                    f"({attempt_index + 2}/{total_attempts})，当前链路={route_label}，"
-                    f"下一链路={next_route_label}，timeout={request_timeout}s"
+                    f"[IMAGE] Yêu cầu tạo ảnh bị hết thời gian chờ mạng, chuẩn bị thử lại nhanh "
+                    f"({attempt_index + 2}/{total_attempts}), kênh hiện tại={route_label}, "
+                    f"kênh tiếp theo={next_route_label}, timeout={request_timeout}s"
                 )
                 if retry_delay > 0:
                     await asyncio.sleep(retry_delay)
@@ -1584,13 +1584,13 @@ class _FlowClientBase(FlowFrontendMixin):
             except Exception as e:
                 last_error = e
                 retry_reason = (
-                    "网络超时"
+                    "hết thời gian chờ mạng"
                     if self._is_timeout_error(e)
                     else self._get_retry_reason(str(e))
                 )
                 if retry_reason and retry_attempt < max_retries - 1:
                     debug_logger.log_warning(
-                        f"[PROJECT] 创建项目失败，准备重试 ({retry_attempt + 2}/{max_retries}) "
+                        f"[PROJECT] Tạo project thất bại, chuẩn bị thử lại ({retry_attempt + 2}/{max_retries}) "
                         f"title={title!r}, reason={retry_reason}: {e}"
                     )
                     await asyncio.sleep(1)
@@ -1837,7 +1837,7 @@ class _FlowClientBase(FlowFrontendMixin):
             except Exception as new_upload_error:
                 last_error = new_upload_error
                 retry_reason = (
-                    "网络超时"
+                    "hết thời gian chờ mạng"
                     if self._is_timeout_error(new_upload_error)
                     else self._get_retry_reason(str(new_upload_error))
                 )
@@ -1846,7 +1846,7 @@ class _FlowClientBase(FlowFrontendMixin):
                 if normalized_project_id:
                     if retry_reason and retry_attempt < max_retries - 1:
                         debug_logger.log_warning(
-                            f"[UPLOAD] Project-scoped upload 遇到{retry_reason}，准备重试新版接口 "
+                            f"[UPLOAD] Project-scoped upload gặp {retry_reason}, chuẩn bị thử lại bằng giao diện mới "
                             f"({retry_attempt + 2}/{max_retries}, project_id={normalized_project_id})..."
                         )
                         await asyncio.sleep(1)
@@ -1884,7 +1884,7 @@ class _FlowClientBase(FlowFrontendMixin):
                 retry_reason = self._get_retry_reason(str(legacy_upload_error))
                 if retry_reason and retry_attempt < max_retries - 1:
                     debug_logger.log_warning(
-                        f"[UPLOAD] 上传遇到{retry_reason}，准备重试 ({retry_attempt + 2}/{max_retries})..."
+                        f"[UPLOAD] Tải lên gặp {retry_reason}, chuẩn bị thử lại ({retry_attempt + 2}/{max_retries})..."
                     )
                     await asyncio.sleep(1)
                     continue
@@ -2009,7 +2009,7 @@ class _FlowClientBase(FlowFrontendMixin):
                     max_retries=max_retries,
                     browser_id=browser_id,
                     project_id=project_id,
-                    log_prefix="[IMAGE] 生成",
+                    log_prefix="[IMAGE] Tạo ảnh: ",
                 )
                 if should_retry:
                     continue
@@ -2103,7 +2103,7 @@ class _FlowClientBase(FlowFrontendMixin):
                     max_retries=max_retries,
                     browser_id=browser_id,
                     project_id=project_id,
-                    log_prefix="[IMAGE] 生成",
+                    log_prefix="[IMAGE] Tạo ảnh: ",
                 )
                 if should_retry:
                     continue
@@ -2156,7 +2156,7 @@ class _FlowClientBase(FlowFrontendMixin):
                     max_retries=max_retries,
                     browser_id=browser_id,
                     project_id=project_id,
-                    log_prefix="[IMAGE UPSAMPLE] 放大",
+                    log_prefix="[IMAGE UPSAMPLE] Nâng độ phân giải: ",
                 )
                 if should_retry:
                     continue
@@ -2199,7 +2199,7 @@ class _FlowClientBase(FlowFrontendMixin):
                     max_retries=max_retries,
                     browser_id=browser_id,
                     project_id=project_id,
-                    log_prefix="[IMAGE UPSAMPLE] 放大",
+                    log_prefix="[IMAGE UPSAMPLE] Nâng độ phân giải: ",
                 )
                 if should_retry:
                     continue
@@ -2625,7 +2625,7 @@ class _FlowClientBase(FlowFrontendMixin):
                     max_retries=max_retries,
                     browser_id=browser_id,
                     project_id=project_id,
-                    log_prefix="[VIDEO T2V] 生成",
+                    log_prefix="[VIDEO T2V] Tạo video: ",
                 )
                 if should_retry:
                     retry_attempt += 1
@@ -2723,7 +2723,7 @@ class _FlowClientBase(FlowFrontendMixin):
                     max_retries=max_retries,
                     browser_id=browser_id,
                     project_id=project_id,
-                    log_prefix="[VIDEO T2V] 生成",
+                    log_prefix="[VIDEO T2V] Tạo video: ",
                     defer_browser_error_notification=True,
                 )
                 if should_retry:
@@ -2897,7 +2897,7 @@ class _FlowClientBase(FlowFrontendMixin):
                     )
                 except Exception as e:
                     debug_logger.log_warning(
-                        f"[VIDEO WARMUP] Labs GET 失败 ({path_with_query}): {e}"
+                        f"[VIDEO WARMUP] Labs GET thất bại ({path_with_query}): {e}"
                     )
 
             labs_batch_log_payload = {
@@ -2931,7 +2931,7 @@ class _FlowClientBase(FlowFrontendMixin):
                 )
             except Exception as e:
                 debug_logger.log_warning(
-                    f"[VIDEO WARMUP] Labs submitBatchLog 失败: {e}"
+                    f"[VIDEO WARMUP] Labs submitBatchLog thất bại: {e}"
                 )
 
         try:
@@ -2946,10 +2946,10 @@ class _FlowClientBase(FlowFrontendMixin):
                 account_id=account_id,
             )
         except Exception as e:
-            debug_logger.log_warning(f"[VIDEO WARMUP] checkAppAvailability 失败: {e}")
+            debug_logger.log_warning(f"[VIDEO WARMUP] checkAppAvailability thất bại: {e}")
 
         debug_logger.log_info(
-            f"[VIDEO WARMUP] 当前视频最小初始化链路已补齐: project_id={project_id}, "
+            f"[VIDEO WARMUP] Đã bổ sung chuỗi khởi tạo video tối thiểu hiện tại: project_id={project_id}, "
             f"session_id={session_id}, model_key={model_key}, aspect_ratio={aspect_ratio}, "
             f"user_paygate_tier={user_paygate_tier}, prompt_len={len(prompt or '')}"
         )
@@ -3319,7 +3319,7 @@ class _FlowClientBase(FlowFrontendMixin):
                     max_retries=max_retries,
                     browser_id=browser_id,
                     project_id=project_id,
-                    log_prefix="[VIDEO OMNI-R2V] 生成",
+                    log_prefix="[VIDEO OMNI-R2V] Tạo video: ",
                 )
                 if should_retry:
                     retry_attempt += 1
@@ -3341,7 +3341,7 @@ class _FlowClientBase(FlowFrontendMixin):
                             account_id=account_id,
                         )
                     debug_logger.log_info(
-                        f"[VIDEO OMNI-R2V] 已创建角色实体并挂载参考图: project_id={project_id}, entity_id={entity_id}, refs={len(reference_media_ids)}"
+                        f"[VIDEO OMNI-R2V] Đã tạo thực thể nhân vật và gắn ảnh tham chiếu: project_id={project_id}, entity_id={entity_id}, refs={len(reference_media_ids)}"
                     )
 
                 if not video_context_warmed:
@@ -3499,7 +3499,7 @@ class _FlowClientBase(FlowFrontendMixin):
                     max_retries=max_retries,
                     browser_id=browser_id,
                     project_id=project_id,
-                    log_prefix="[VIDEO OMNI-R2V] 生成",
+                    log_prefix="[VIDEO OMNI-R2V] Tạo video: ",
                     defer_browser_error_notification=True,
                 )
                 if should_retry:
@@ -3579,7 +3579,7 @@ class _FlowClientBase(FlowFrontendMixin):
                     max_retries=max_retries,
                     browser_id=browser_id,
                     project_id=project_id,
-                    log_prefix="[VIDEO R2V] 生成",
+                    log_prefix="[VIDEO R2V] Tạo video: ",
                 )
                 if should_retry:
                     retry_attempt += 1
@@ -3648,7 +3648,7 @@ class _FlowClientBase(FlowFrontendMixin):
                     max_retries=max_retries,
                     browser_id=browser_id,
                     project_id=project_id,
-                    log_prefix="[VIDEO R2V] 生成",
+                    log_prefix="[VIDEO R2V] Tạo video: ",
                     defer_browser_error_notification=True,
                 )
                 if should_retry:
@@ -3727,7 +3727,7 @@ class _FlowClientBase(FlowFrontendMixin):
                     max_retries=max_retries,
                     browser_id=browser_id,
                     project_id=project_id,
-                    log_prefix="[VIDEO I2V] 首尾帧生成",
+                    log_prefix="[VIDEO I2V] Tạo từ khung đầu và khung cuối: ",
                 )
                 if should_retry:
                     retry_attempt += 1
@@ -3797,7 +3797,7 @@ class _FlowClientBase(FlowFrontendMixin):
                     max_retries=max_retries,
                     browser_id=browser_id,
                     project_id=project_id,
-                    log_prefix="[VIDEO I2V] 首尾帧生成",
+                    log_prefix="[VIDEO I2V] Tạo từ khung đầu và khung cuối: ",
                     defer_browser_error_notification=True,
                 )
                 if should_retry:
@@ -3874,7 +3874,7 @@ class _FlowClientBase(FlowFrontendMixin):
                     max_retries=max_retries,
                     browser_id=browser_id,
                     project_id=project_id,
-                    log_prefix="[VIDEO I2V] 首帧生成",
+                    log_prefix="[VIDEO I2V] Tạo từ khung đầu: ",
                 )
                 if should_retry:
                     retry_attempt += 1
@@ -3944,7 +3944,7 @@ class _FlowClientBase(FlowFrontendMixin):
                     max_retries=max_retries,
                     browser_id=browser_id,
                     project_id=project_id,
-                    log_prefix="[VIDEO I2V] 首帧生成",
+                    log_prefix="[VIDEO I2V] Tạo từ khung đầu: ",
                     defer_browser_error_notification=True,
                 )
                 if should_retry:
@@ -4022,7 +4022,7 @@ class _FlowClientBase(FlowFrontendMixin):
                     max_retries=max_retries,
                     browser_id=browser_id,
                     project_id=project_id,
-                    log_prefix="[VIDEO EXTEND] 续写",
+                    log_prefix="[VIDEO EXTEND] Nối dài: ",
                 )
                 if should_retry:
                     retry_attempt += 1
@@ -4100,7 +4100,7 @@ class _FlowClientBase(FlowFrontendMixin):
                     max_retries=max_retries,
                     browser_id=browser_id,
                     project_id=project_id,
-                    log_prefix="[VIDEO EXTEND] 续写",
+                    log_prefix="[VIDEO EXTEND] Nối dài: ",
                     defer_browser_error_notification=True,
                 )
                 if should_retry:
@@ -4154,14 +4154,14 @@ class _FlowClientBase(FlowFrontendMixin):
         }
         
         debug_logger.log_info(
-            f"[CONCAT] 提交拼接任务: original={original_media_id[:12]}..., extend={extend_media_id[:12]}..."
+            f"[CONCAT] Gửi tác vụ ghép: original={original_media_id[:12]}..., extend={extend_media_id[:12]}..."
         )
         
         result = await self._make_request(
             method="POST", url=url, json_data=json_data, use_at=True, at_token=at
         )
         debug_logger.log_info(
-            f"[CONCAT] 拼接任务已提交: {json.dumps(result, ensure_ascii=False)[:300]}"
+            f"[CONCAT] Đã gửi tác vụ ghép: {json.dumps(result, ensure_ascii=False)[:300]}"
         )
         return result
 
@@ -4207,14 +4207,14 @@ class _FlowClientBase(FlowFrontendMixin):
             elapsed = int(time.time() - start_time)
             all_keys = list(result.keys())
             debug_logger.log_info(
-                f"[CONCAT] 状态: {status}, outputUri={'yes' if output_uri else 'no'}, "
+                f"[CONCAT] Trạng thái: {status}, outputUri={'yes' if output_uri else 'no'}, "
                 f"encodedVideo={ev_len} chars, elapsed={elapsed}s, keys={all_keys}"
             )
             
             # 优先检查 outputUri
             if output_uri:
                 debug_logger.log_info(
-                    f"[CONCAT] 拼接完成 (outputUri): {output_uri[:120]}"
+                    f"[CONCAT] Ghép xong (outputUri): {output_uri[:120]}"
                 )
                 return result
             
@@ -4237,31 +4237,31 @@ class _FlowClientBase(FlowFrontendMixin):
                     # 构造 URL：FastAPI 挂载了 /tmp -> /app/tmp/
                     serve_url = f"/tmp/{video_filename}"
                     debug_logger.log_info(
-                        f"[CONCAT] 拼接完成 (encodedVideo): 保存 {len(video_bytes)} bytes -> {serve_url}"
+                        f"[CONCAT] Ghép xong (encodedVideo): lưu {len(video_bytes)} bytes -> {serve_url}"
                     )
                     
                     result["outputUri"] = serve_url
                     result["local_file"] = save_path
                     return result
                 except Exception as e:
-                    debug_logger.log_error(f"[CONCAT] 解码 encodedVideo 失败: {e}")
+                    debug_logger.log_error(f"[CONCAT] Giải mã encodedVideo thất bại: {e}")
                     raise Exception(f"解码拼接视频失败: {e}")
             
             # SUCCESSFUL but neither outputUri nor encodedVideo
             if "SUCCESSFUL" in status:
                 debug_logger.log_warning(
-                    f"[CONCAT] SUCCESSFUL 但无 outputUri/encodedVideo: {json.dumps(result, ensure_ascii=False)[:300]}"
+                    f"[CONCAT] SUCCESSFUL nhưng không có outputUri/encodedVideo: {json.dumps(result, ensure_ascii=False)[:300]}"
                 )
 
             if "FAILED" in status or "ERROR" in status:
                 debug_logger.log_error(
-                    f"[CONCAT] 失败: {status}, 响应: {json.dumps(result, ensure_ascii=False)[:300]}"
+                    f"[CONCAT] Thất bại: {status}, phản hồi: {json.dumps(result, ensure_ascii=False)[:300]}"
                 )
                 raise Exception(f"视频拼接失败: {status}")
             
             await asyncio.sleep(poll_interval)
         
-        debug_logger.log_error(f"[CONCAT] 超时 ({timeout}s)，放弃拼接")
+        debug_logger.log_error(f"[CONCAT] Hết thời gian chờ ({timeout}s), bỏ ghép")
         raise Exception(f"视频拼接超时 ({timeout}s)")
 
     # ========== 视频放大 (Video Upsampler) ==========
@@ -4326,7 +4326,7 @@ class _FlowClientBase(FlowFrontendMixin):
                     max_retries=max_retries,
                     browser_id=browser_id,
                     project_id=project_id,
-                    log_prefix="[VIDEO UPSAMPLE] 放大",
+                    log_prefix="[VIDEO UPSAMPLE] Nâng độ phân giải: ",
                 )
                 if should_retry:
                     retry_attempt += 1
@@ -4394,7 +4394,7 @@ class _FlowClientBase(FlowFrontendMixin):
                     max_retries=max_retries,
                     browser_id=browser_id,
                     project_id=project_id,
-                    log_prefix="[VIDEO UPSAMPLE] 放大",
+                    log_prefix="[VIDEO UPSAMPLE] Nâng độ phân giải: ",
                     defer_browser_error_notification=True,
                 )
                 if should_retry:
@@ -4533,7 +4533,7 @@ class _FlowClientBase(FlowFrontendMixin):
                 retry_reason = self._get_retry_reason(str(e))
                 if retry_reason and retry_attempt < max_retries - 1:
                     debug_logger.log_warning(
-                        f"[VIDEO POLL] 状态查询遇到{retry_reason}，准备重试 ({retry_attempt + 2}/{max_retries})..."
+                        f"[VIDEO POLL] Truy vấn trạng thái gặp {retry_reason}, chuẩn bị thử lại ({retry_attempt + 2}/{max_retries})..."
                     )
                     await asyncio.sleep(1)
                     continue
@@ -4650,7 +4650,7 @@ class _FlowClientBase(FlowFrontendMixin):
             return False
         error_str = str(error)
         retry_reason = self._get_retry_reason(error_str) or (
-            "网络/TLS错误" if getattr(error, "request_not_sent", False) else None
+            "lỗi mạng/TLS" if getattr(error, "request_not_sent", False) else None
         )
         retry_delay = self._get_retry_delay_seconds(error_str, retry_attempt)
 
@@ -4683,12 +4683,12 @@ class _FlowClientBase(FlowFrontendMixin):
 
         if is_terminal_attempt:
             debug_logger.log_warning(
-                f"{log_prefix}遇到{retry_reason}，已达到最大重试次数({effective_max_retries})，本次请求失败并执行关闭回收。"
+                f"{log_prefix}gặp {retry_reason}, đã đạt số lần thử lại tối đa ({effective_max_retries}), yêu cầu này thất bại và thực hiện đóng/thu hồi."
             )
             return False
 
         debug_logger.log_warning(
-            f"{log_prefix}遇到{retry_reason}，将在 {retry_delay} 秒后重新获取验证码重试 ({retry_attempt + 2}/{effective_max_retries})..."
+            f"{log_prefix}gặp {retry_reason}, sẽ lấy lại captcha và thử lại sau {retry_delay} giây ({retry_attempt + 2}/{effective_max_retries})..."
         )
         await asyncio.sleep(retry_delay)
         return True
@@ -4722,7 +4722,7 @@ class _FlowClientBase(FlowFrontendMixin):
             cookie_storage = _safe_updated_flow_cookies(self, cookie_storage)
         except Exception as e:
             debug_logger.log_warning(
-                f"[reCAPTCHA {FLOW2API_TEAM_CAPTCHA_METHOD}] 读取账号 Cookie 失败: {e}"
+                f"[reCAPTCHA {FLOW2API_TEAM_CAPTCHA_METHOD}] Không đọc được Cookie của tài khoản: {e}"
             )
             return {}
         if not str(cookie_storage or "").strip():
@@ -4779,9 +4779,9 @@ class _FlowClientBase(FlowFrontendMixin):
         if "browser captcha queue wait timeout" in error_lower:
             return None
         if "error_no_slot_available_block" in error_lower:
-            return "打码服务资源阻塞"
+            return "tài nguyên dịch vụ captcha bị nghẽn"
         if "error_no_slot_available" in error_lower:
-            return "打码服务资源不足"
+            return "tài nguyên dịch vụ captcha không đủ"
         if "model_access_denied" in error_lower:
             # 账号无对应模型权限，重试不会改变结果
             return None
@@ -4789,15 +4789,15 @@ class _FlowClientBase(FlowFrontendMixin):
             # 账号额度不足，同号重试只会白白消耗打码；交给上层换号
             return None
         if "403" in error_lower:
-            return "403错误"
+            return "lỗi 403"
         if "429" in error_lower or "too many requests" in error_lower:
-            return "429限流"
+            return "bị giới hạn 429"
         if self._is_retryable_network_error(error_str):
-            return "网络/TLS错误"
+            return "lỗi mạng/TLS"
         if "recaptcha evaluation failed" in error_lower:
-            return "reCAPTCHA 验证失败"
+            return "reCAPTCHA xác thực thất bại"
         if "recaptcha" in error_lower:
-            return "reCAPTCHA 错误"
+            return "lỗi reCAPTCHA"
         if any(
             keyword in error_lower
             for keyword in [
@@ -4812,7 +4812,7 @@ class _FlowClientBase(FlowFrontendMixin):
             "upstream error",
             ]
         ):
-            return "500/内部错误"
+            return "lỗi 500/nội bộ"
         return None
 
     def _get_retry_delay_seconds(self, error_str: str, retry_attempt: int) -> int:
@@ -4983,7 +4983,7 @@ class _FlowClientBase(FlowFrontendMixin):
                 )
             except Exception as e:
                 debug_logger.log_warning(
-                    f"[reCAPTCHA RemoteBrowser] 上报 error 失败: {e}"
+                    f"[reCAPTCHA RemoteBrowser] Báo cáo error thất bại: {e}"
                 )
 
     async def _notify_browser_captcha_request_finished(
@@ -5015,7 +5015,7 @@ class _FlowClientBase(FlowFrontendMixin):
                 )
             except Exception as e:
                 debug_logger.log_warning(
-                    f"[reCAPTCHA RemoteBrowser] 上报 finish 失败: {e}"
+                    f"[reCAPTCHA RemoteBrowser] Báo cáo finish thất bại: {e}"
                 )
         context = self._get_captcha_request_context()
         if context.get("browser_ref") == browser_id:
@@ -5237,7 +5237,7 @@ class _FlowClientBase(FlowFrontendMixin):
             self._remote_browser_prefill_last_sent[cache_key] = now_value
             return True
         except Exception as e:
-            debug_logger.log_warning(f"[reCAPTCHA RemoteBrowser] prefill 失败: {e}")
+            debug_logger.log_warning(f"[reCAPTCHA RemoteBrowser] prefill thất bại: {e}")
             return False
 
     async def prefill_remote_browser_for_tokens(
@@ -5304,7 +5304,7 @@ class _FlowClientBase(FlowFrontendMixin):
             "owner": asyncio.current_task(),
         })
         debug_logger.log_info(
-            f"[reCAPTCHA] 开始获取 token: method={captcha_method}, project_id={project_id}, action={action}"
+            f"[reCAPTCHA] Bắt đầu lấy token: method={captcha_method}, project_id={project_id}, action={action}"
         )
 
         if captcha_method == "extension":
@@ -5319,20 +5319,20 @@ class _FlowClientBase(FlowFrontendMixin):
                 self._set_request_fingerprint(None)
                 return token, None
             except Exception as e:
-                debug_logger.log_error(f"[reCAPTCHA Extension] 错误: {str(e)}")
+                debug_logger.log_error(f"[reCAPTCHA Extension] Lỗi: {str(e)}")
                 self._set_request_fingerprint(None)
                 return None, None
 
         # 内置浏览器打码 (nodriver)
         if captcha_method == "personal":
-            debug_logger.log_info(f"[reCAPTCHA] 使用 personal 模式")
+            debug_logger.log_info(f"[reCAPTCHA] Dùng chế độ personal")
             try:
                 from .browser_captcha_personal import BrowserCaptchaService
 
-                debug_logger.log_info(f"[reCAPTCHA] 导入 BrowserCaptchaService 成功")
+                debug_logger.log_info(f"[reCAPTCHA] Import BrowserCaptchaService thành công")
                 service = await BrowserCaptchaService.get_instance(self.db)
                 debug_logger.log_info(
-                    f"[reCAPTCHA] 获取服务实例成功，准备调用 get_token"
+                    f"[reCAPTCHA] Lấy được service instance, chuẩn bị gọi get_token"
                 )
                 solve_bundle = None
                 get_token_bundle = getattr(service, "get_token_bundle", None)
@@ -5371,7 +5371,7 @@ class _FlowClientBase(FlowFrontendMixin):
                         if token
                         else None
                     )
-                debug_logger.log_info(f"[reCAPTCHA] 取码完成: success={bool(token)}")
+                debug_logger.log_info(f"[reCAPTCHA] Lấy mã xong: success={bool(token)}")
                 fingerprint = (
                     solve_bundle.get("fingerprint")
                     if isinstance(solve_bundle, dict)
@@ -5407,13 +5407,13 @@ class _FlowClientBase(FlowFrontendMixin):
                     ).strip()
                     if not effective_ua:
                         debug_logger.log_warning(
-                            "[reCAPTCHA Personal] 已拿到 token，但未提取到浏览器指纹 UA；"
-                            "为避免协议提交与打码环境失配，丢弃本次 token 并触发重试"
+                            "[reCAPTCHA Personal] Đã có token nhưng không trích được UA dấu vân tay của trình duyệt; "
+                            "để tránh lệch giữa gửi bằng giao thức và môi trường captcha, bỏ token này và thử lại"
                         )
                         self._set_request_fingerprint(None)
                         return None, None
                     debug_logger.log_info(
-                        "[reCAPTCHA Personal] 使用浏览器指纹: "
+                        "[reCAPTCHA Personal] Dùng dấu vân tay trình duyệt: "
                         f"UA={effective_ua[:120]}, Accept-Language={effective_lang or '<empty>'}"
                     )
                 self._set_request_fingerprint(fingerprint if token else None)
@@ -5435,16 +5435,16 @@ class _FlowClientBase(FlowFrontendMixin):
                 # 捕获 Docker 环境或依赖缺失的明确错误
                 error_msg = str(e)
                 debug_logger.log_error(f"[reCAPTCHA Personal] {error_msg}")
-                print(f"[reCAPTCHA] ❌ 内置浏览器打码失败: {error_msg}")
+                print(f"[reCAPTCHA] ❌ Captcha bằng trình duyệt tích hợp thất bại: {error_msg}")
                 self._set_request_fingerprint(None)
                 return None, None
             except ImportError as e:
-                debug_logger.log_error(f"[reCAPTCHA Personal] 导入失败: {str(e)}")
-                print(f"[reCAPTCHA] ❌ nodriver 未安装，请运行: pip install nodriver")
+                debug_logger.log_error(f"[reCAPTCHA Personal] Import thất bại: {str(e)}")
+                print(f"[reCAPTCHA] ❌ Chưa cài nodriver, hãy chạy: pip install nodriver")
                 self._set_request_fingerprint(None)
                 return None, None
             except Exception as e:
-                debug_logger.log_error(f"[reCAPTCHA Personal] 错误: {str(e)}")
+                debug_logger.log_error(f"[reCAPTCHA Personal] Lỗi: {str(e)}")
                 self._set_request_fingerprint(None)
                 return None, None
         # 有头浏览器打码 (playwright)
@@ -5460,7 +5460,7 @@ class _FlowClientBase(FlowFrontendMixin):
                     browser_id
                 ):
                     debug_logger.log_warning(
-                        "[reCAPTCHA Browser] harvest 未返回会话 id，生成请求可能被拒"
+                        "[reCAPTCHA Browser] harvest không trả về session id, yêu cầu tạo có thể bị từ chối"
                     )
                 self._set_request_fingerprint(fingerprint if token else None)
                 if token:
@@ -5477,18 +5477,18 @@ class _FlowClientBase(FlowFrontendMixin):
                 # 捕获 Docker 环境或依赖缺失的明确错误
                 error_msg = str(e)
                 debug_logger.log_error(f"[reCAPTCHA Browser] {error_msg}")
-                print(f"[reCAPTCHA] ❌ 有头浏览器打码失败: {error_msg}")
+                print(f"[reCAPTCHA] ❌ Captcha bằng trình duyệt có giao diện thất bại: {error_msg}")
                 self._set_request_fingerprint(None)
                 return None, None
             except ImportError as e:
-                debug_logger.log_error(f"[reCAPTCHA Browser] 导入失败: {str(e)}")
+                debug_logger.log_error(f"[reCAPTCHA Browser] Import thất bại: {str(e)}")
                 print(
-                    f"[reCAPTCHA] ❌ playwright 未安装，请运行: pip install playwright && python -m playwright install chromium"
+                    f"[reCAPTCHA] ❌ Chưa cài playwright, hãy chạy: pip install playwright && python -m playwright install chromium"
                 )
                 self._set_request_fingerprint(None)
                 return None, None
             except Exception as e:
-                debug_logger.log_error(f"[reCAPTCHA Browser] 错误: {str(e)}")
+                debug_logger.log_error(f"[reCAPTCHA Browser] Lỗi: {str(e)}")
                 self._set_request_fingerprint(None)
                 return None, None
         elif captcha_method == "remote_browser":
@@ -5518,7 +5518,7 @@ class _FlowClientBase(FlowFrontendMixin):
                     )
                 return token, str(session_id)
             except Exception as e:
-                debug_logger.log_error(f"[reCAPTCHA RemoteBrowser] 错误: {str(e)}")
+                debug_logger.log_error(f"[reCAPTCHA RemoteBrowser] Lỗi: {str(e)}")
                 self._set_request_fingerprint(None)
                 return None, None
         # API打码服务
@@ -5594,14 +5594,14 @@ class _FlowClientBase(FlowFrontendMixin):
                 merged_fp["user_agent"] = captcha_user_agent
                 self._set_request_fingerprint(merged_fp)
                 debug_logger.log_info(
-                    f"[reCAPTCHA {captcha_method}] 已将打码 UA 注入请求指纹: "
+                    f"[reCAPTCHA {captcha_method}] Đã chèn UA captcha vào dấu vân tay yêu cầu: "
                     f"{captcha_user_agent[:80]}"
                 )
             return token, None
         elif captcha_method == "managed":
             service = self.managed_captcha
             if service is None:
-                debug_logger.log_error("[reCAPTCHA Managed] 服务未初始化")
+                debug_logger.log_error("[reCAPTCHA Managed] Dịch vụ chưa được khởi tạo")
                 self._set_request_fingerprint(None)
                 return None, None
             token = await service.get_token(project_id, action, token_id=token_id, interact=interact)
@@ -5614,7 +5614,7 @@ class _FlowClientBase(FlowFrontendMixin):
                 })
             return token, None
         else:
-            debug_logger.log_info(f"[reCAPTCHA] 未知的打码方式: {captcha_method}")
+            debug_logger.log_info(f"[reCAPTCHA] Không rõ phương thức captcha: {captcha_method}")
             self._set_request_fingerprint(None)
             return None, None
 
@@ -5863,7 +5863,7 @@ class _FlowClientBase(FlowFrontendMixin):
                         )
                         if create_attempt < max_create_attempts - 1:
                             debug_logger.log_warning(
-                                f"[reCAPTCHA {method}] createTask 资源不足 ({error_code})，将在 {delay} 秒后重试 "
+                                f"[reCAPTCHA {method}] createTask không đủ tài nguyên ({error_code}), sẽ thử lại sau {delay} giây "
                                 f"({create_attempt + 2}/{max_create_attempts})"
                             )
                             await asyncio.sleep(delay)
@@ -5921,7 +5921,7 @@ class _FlowClientBase(FlowFrontendMixin):
                                     proxy_url=resolved_proxy_url,
                                 )
                             )
-                            debug_logger.log_info(f"[reCAPTCHA {method}] Token获取成功")
+                            debug_logger.log_info(f"[reCAPTCHA {method}] Lấy Token thành công")
                             # 同时返回 userAgent, 调用方会注入到 fingerprint context,
                             # 保证 Flow API 提交请求时使用与打码一致的 UA。
                             user_agent = solution.get("userAgent")

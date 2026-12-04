@@ -479,6 +479,7 @@ _INSTRUMENT_ASSETS = {
     "provider-tabs.js": "application/javascript",
     "instrument-shell.js": "application/javascript",
     "instrument-access.css": "text/css",
+    "login-scene.js": "application/javascript",
     "instrument-studio.css": "text/css",
 }
 

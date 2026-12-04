@@ -478,7 +478,7 @@ class ManagedBrowserService:
             try:
                 # The chip's host element, not its inner `.tier-chip`: a Pro account was seen with the host and a
                 # "PRO" label while `.tier-chip` did not match, which read as the free plan.
-                await wait_for_selector("flow-user-tier-chip", state="attached", timeout=8000)
+                await wait_for_selector("flow-user-tier-chip", state="attached", timeout=3000)
                 wait_for_function = getattr(page, "wait_for_function", None)
                 if callable(wait_for_function):
                     await wait_for_function(
@@ -519,20 +519,53 @@ class ManagedBrowserService:
         chip_host = bool(identity.get("chip_host", text is not None))
         tier = tier_from_chip_text(text)
         rendered = identity.get("ready") == "complete" and int(identity.get("components") or 0) >= RENDERED_COMPONENTS
-        if not tier and not chip_host and rendered:
-            # Flow shows the plan chip only for paid plans (verified 2026-11-27: the chip is present for Pro and
-            # Ultra accounts and absent on a rendered page for an account on the free plan).
-            tier = PAYGATE_TIER_NOT_PAID
+        note = ""
+        if not tier and rendered:
+            # Flow no longer shows the plan beside the avatar: it is the badge in the account panel that opens
+            # when the avatar is clicked (PRO / ULTRA there, no badge on the free plan).
+            tier, note = await self._plan_from_account_panel(page)
         if tier:
             result["user_paygate_tier"] = tier
         else:
             # Without the plan the stored tier stays as it was, so say why and what the page shows instead.
-            if chip_host:
+            if not rendered:
+                seen = "page not rendered yet"
+            elif chip_host:
                 seen = f"{str(text or '')[:40]!r} in {str(identity.get('chip_html') or '')[:240]}"
             else:
-                seen = "absent on an unfinished page"
-            print(f"[managed-browser] token={token.id} plan chip not recognised: {seen}; page: {await self._plan_evidence(page)}", flush=True)
+                seen = note or "no plan found"
+            print(f"[managed-browser] token={token.id} plan not recognised: {seen}; page: {await self._plan_evidence(page)}", flush=True)
         return "", result
+
+    @staticmethod
+    async def _plan_from_account_panel(page):
+        """(tier, note) from the account panel: PRO/ULTRA badge, or no badge on a panel that shows the account = free."""
+        panel = None
+        note = ""
+        try:
+            await page.click("flow-header-user-icon", timeout=5000)
+            await page.wait_for_selector(".flow-account-panel-overlay .user-info-container", state="attached", timeout=5000)
+            panel = await page.evaluate(
+                """(() => {
+                    const info = document.querySelector('.flow-account-panel-overlay .user-info-container');
+                    if (!info) return null;
+                    const badge = info.querySelector('.account-badge');
+                    return {email_shown: /@/.test(info.textContent || ''), badge: badge ? (badge.textContent || '').trim() : null};
+                })()"""
+            )
+        except Exception as exc:  # noqa: BLE001 - the stored plan then stays as it was
+            note = f"account panel unavailable ({type(exc).__name__})"
+        try:
+            await page.keyboard.press("Escape")
+        except Exception:  # noqa: BLE001 - closing the panel is a courtesy
+            pass
+        if not isinstance(panel, dict) or not panel.get("email_shown"):
+            return None, note or "account panel shows no account"
+        badge = panel.get("badge")
+        if not badge:
+            return PAYGATE_TIER_NOT_PAID, ""
+        tier = tier_from_chip_text(badge)
+        return tier, "" if tier else f"account badge {str(badge)[:40]!r} not recognised"
 
     @staticmethod
     async def _plan_evidence(page) -> str:

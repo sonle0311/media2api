@@ -12,21 +12,35 @@ from src.core.models import Token
 
 
 class FakePage:
-    def __init__(self, email="account@example.com", tier="PRO", components=20, ready="complete", chip_host=None):
+    def __init__(self, email="account@example.com", tier="PRO", components=20, ready="complete", chip_host=None,
+                 badge=None, panel_open=True):
         self.email = email
         self.tier = tier  # the plan chip's text; None = the page has no chip
         self.chip_host = chip_host  # whether the chip's host element exists; None = derived from the text
+        self.badge = badge  # the PRO/ULTRA badge in the account panel; None = no badge (free plan)
+        self.panel_open = panel_open  # whether clicking the avatar opens a readable account panel
         self.components = components
         self.ready = ready
         self.url = "https://flow.google.com/projects"
         self.closed = False
+        self.keyboard = SimpleNamespace(press=AsyncMock())
 
     async def goto(self, url, **kwargs):
         self.url = url
 
+    async def click(self, selector, **kwargs):
+        if not self.panel_open:
+            raise RuntimeError("no avatar to click")
+
+    async def wait_for_selector(self, selector, **kwargs):
+        if "account-panel" in selector and not self.panel_open:
+            raise RuntimeError("no account panel")
+
     async def evaluate(self, script):
         if self.closed:
             raise RuntimeError("closed browser contains secret Cookie=bad")
+        if "account-badge" in script:
+            return {"email_shown": True, "badge": self.badge}
         page = {
             "host": "flow.google.com",
             "email": self.email,
@@ -347,14 +361,22 @@ class ManagedBrowserTests(unittest.IsolatedAsyncioTestCase):
     async def test_a_chip_in_another_language_or_unknown_text_is_read_or_left_alone(self):
         self.assertEqual("PAYGATE_TIER_NOT_PAID", (await self.capture("Miễn phí"))[1]["user_paygate_tier"])
         self.assertEqual("PAYGATE_TIER_TWO", (await self.capture("Google AI Ultra"))[1]["user_paygate_tier"])
-        self.assertNotIn("user_paygate_tier", (await self.capture("???"))[1])
+        self.assertNotIn("user_paygate_tier", (await self.capture("???", panel_open=False))[1])
 
-    async def test_a_chip_element_without_readable_plan_text_is_not_the_free_plan(self):
-        # A Pro account was seen with the chip element and a PRO label while the inner `.tier-chip` did not match.
+    async def test_the_plan_is_read_from_the_account_panel_the_avatar_opens(self):
+        for badge, expected in (("PRO", "PAYGATE_TIER_ONE"), ("ULTRA", "PAYGATE_TIER_TWO"), ("PLUS", "PAYGATE_TIER_ONE"), (None, "PAYGATE_TIER_NOT_PAID")):
+            error, result = await self.capture(None, badge=badge)
+            self.assertEqual("", error)
+            self.assertEqual(expected, result["user_paygate_tier"], badge)
+
+    async def test_an_account_panel_that_cannot_be_read_is_not_the_free_plan(self):
+        # A Pro account was read as free when the plan was looked for in a place Flow no longer fills.
         for text in (None, "", "???"):
-            error, result = await self.capture(text, chip_host=True)
+            error, result = await self.capture(text, chip_host=True, panel_open=False)
             self.assertEqual("", error)
             self.assertNotIn("user_paygate_tier", result, text)
+        error, result = await self.capture(None, badge="MYSTERY")
+        self.assertNotIn("user_paygate_tier", result)
 
     async def test_wrong_account_never_saves_credentials(self):
         self.email = "wrong@example.com"

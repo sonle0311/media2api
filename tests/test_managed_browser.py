@@ -12,9 +12,10 @@ from src.core.models import Token
 
 
 class FakePage:
-    def __init__(self, email="account@example.com", tier="PRO", components=20, ready="complete"):
+    def __init__(self, email="account@example.com", tier="PRO", components=20, ready="complete", chip_host=None):
         self.email = email
         self.tier = tier  # the plan chip's text; None = the page has no chip
+        self.chip_host = chip_host  # whether the chip's host element exists; None = derived from the text
         self.components = components
         self.ready = ready
         self.url = "https://flow.google.com/projects"
@@ -26,13 +27,16 @@ class FakePage:
     async def evaluate(self, script):
         if self.closed:
             raise RuntimeError("closed browser contains secret Cookie=bad")
-        return {
+        page = {
             "host": "flow.google.com",
             "email": self.email,
             "ready": self.ready,
             "components": self.components,
             "tier_text": self.tier,
         }
+        if self.chip_host is not None:
+            page["chip_host"] = self.chip_host
+        return page
 
 
     async def close(self):
@@ -344,6 +348,13 @@ class ManagedBrowserTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual("PAYGATE_TIER_NOT_PAID", (await self.capture("Miễn phí"))[1]["user_paygate_tier"])
         self.assertEqual("PAYGATE_TIER_TWO", (await self.capture("Google AI Ultra"))[1]["user_paygate_tier"])
         self.assertNotIn("user_paygate_tier", (await self.capture("???"))[1])
+
+    async def test_a_chip_element_without_readable_plan_text_is_not_the_free_plan(self):
+        # A Pro account was seen with the chip element and a PRO label while the inner `.tier-chip` did not match.
+        for text in (None, "", "???"):
+            error, result = await self.capture(text, chip_host=True)
+            self.assertEqual("", error)
+            self.assertNotIn("user_paygate_tier", result, text)
 
     async def test_wrong_account_never_saves_credentials(self):
         self.email = "wrong@example.com"

@@ -476,19 +476,25 @@ class ManagedBrowserService:
         wait_for_selector = getattr(page, "wait_for_selector", None)
         if callable(wait_for_selector):
             try:
-                await wait_for_selector(
-                    "flow-user-tier-chip .tier-chip",
-                    state="attached",
-                    timeout=5000,
-                )
+                # The chip's host element, not its inner `.tier-chip`: a Pro account was seen with the host and a
+                # "PRO" label while `.tier-chip` did not match, which read as the free plan.
+                await wait_for_selector("flow-user-tier-chip", state="attached", timeout=8000)
+                wait_for_function = getattr(page, "wait_for_function", None)
+                if callable(wait_for_function):
+                    await wait_for_function(
+                        "() => ((document.querySelector('flow-user-tier-chip') || {}).textContent || '').trim().length > 0",
+                        timeout=5000,
+                    )
             except Exception:
                 pass
         identity = await page.evaluate(
             """(() => {
                 const email = (window.WIZ_global_data || {}).oPEP7c || '';
-                const chip = document.querySelector('flow-user-tier-chip .tier-chip');
+                const host = document.querySelector('flow-user-tier-chip');
+                const chip = host ? (host.querySelector('.tier-chip') || host) : null;
                 const components = new Set([...document.querySelectorAll('*')].map(e => e.localName).filter(n => n.includes('-'))).size;
-                return {host: location.hostname, ready: document.readyState, email, components, tier_text: chip ? (chip.textContent || '').trim() : null};
+                return {host: location.hostname, ready: document.readyState, email, components, chip_host: Boolean(host),
+                        tier_text: chip ? (chip.textContent || '').trim() : null, chip_html: host ? host.outerHTML.slice(0, 240) : null};
             })()"""
         )
         if not isinstance(identity, dict) or identity.get("host") != "flow.google.com" or not identity.get("email"):
@@ -508,9 +514,12 @@ class ManagedBrowserService:
         except ValueError:
             return "login_required", None
         result = {"email": observed, "google_cookies": serialized}
-        tier = tier_from_chip_text(identity.get("tier_text"))
+        text = identity.get("tier_text")
+        # Older callers report only the text; None then means there is no chip.
+        chip_host = bool(identity.get("chip_host", text is not None))
+        tier = tier_from_chip_text(text)
         rendered = identity.get("ready") == "complete" and int(identity.get("components") or 0) >= RENDERED_COMPONENTS
-        if not tier and identity.get("tier_text") is None and rendered:
+        if not tier and not chip_host and rendered:
             # Flow shows the plan chip only for paid plans (verified 2026-11-27: the chip is present for Pro and
             # Ultra accounts and absent on a rendered page for an account on the free plan).
             tier = PAYGATE_TIER_NOT_PAID
@@ -518,7 +527,10 @@ class ManagedBrowserService:
             result["user_paygate_tier"] = tier
         else:
             # Without the plan the stored tier stays as it was, so say why and what the page shows instead.
-            seen = "absent on an unfinished page" if identity.get("tier_text") is None else repr(str(identity["tier_text"])[:40])
+            if chip_host:
+                seen = f"{str(text or '')[:40]!r} in {str(identity.get('chip_html') or '')[:240]}"
+            else:
+                seen = "absent on an unfinished page"
             print(f"[managed-browser] token={token.id} plan chip not recognised: {seen}; page: {await self._plan_evidence(page)}", flush=True)
         return "", result
 

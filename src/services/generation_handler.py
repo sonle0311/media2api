@@ -1127,6 +1127,14 @@ def _apply_current_flow_model_catalog():
             lite_entry,
             "Nano Banana 2 Lite",
         )
+        # Nano Banana 3 is BELUGA_THINKING_MED in Flow's model table (2026-12-08); same shapes and sizes.
+        nano_banana_3_entry = dict(entry)
+        nano_banana_3_entry["model_name"] = "BELUGA_THINKING_MED"
+        register(
+            model_id.replace("gemini-3.1-flash-image-", "gemini-nano-banana-3-", 1),
+            nano_banana_3_entry,
+            "Nano Banana 3",
+        )
 
     # Nano Banana Pro is GEM_PIX_2 in the live Flow model table.
     pro_variants = [

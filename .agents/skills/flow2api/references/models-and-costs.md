@@ -16,7 +16,8 @@
 
 ## Ảnh
 
-- `gemini-3.1-flash-image` (mặc định, 1K), `gemini-3.1-flash-lite-image` (nhanh, rẻ), `gemini-3.0-pro-image` (đẹp nhất). Cỡ 2K/4K và model pro tuỳ gói của tài khoản; thiếu quyền thì lỗi đến ngay lúc bắt đầu, chưa tạo gì.
+- `gemini-3.1-flash-image` (mặc định, 1K), `gemini-3.1-flash-lite-image` (nhanh, rẻ), `gemini-3.0-pro-image` (đẹp nhất), `gemini-nano-banana-3` (Nano Banana 3, ra mắt 8/12/2026). Cỡ 2K/4K và model pro tuỳ gói của tài khoản; thiếu quyền thì lỗi đến ngay lúc bắt đầu, chưa tạo gì.
+- `gemini-nano-banana-3`: chạy qua `--model gemini-nano-banana-3`; cùng tỉ lệ và cỡ 1K/2K/4K như `flash`. Đo ngày 9/12/2026 trên tài khoản Ultra: 1K 16:9 mất khoảng 30 s (ra 2720×1530), 2K 9:16 mất khoảng 50 s (ra 1536×2688). Chưa dùng các khả năng mới của model (nền trong suốt, tách lớp, 8K).
 - Thời gian một ảnh (đo từ nhật ký server): `flash-lite` khoảng 21 s; `flash` 1K khoảng 47–73 s; cỡ 2K thêm 17–24 s phóng lớn; ảnh tham chiếu thêm 15–17 s mỗi ảnh ở lần tải đầu (xem "Ảnh tham chiếu" trong SKILL.md).
 - Ảnh Gemini có dấu ✦ nhỏ ở góc dưới phải: cắt hoặc che trước khi dùng.
 

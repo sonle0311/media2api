@@ -207,7 +207,7 @@ function getModelFamily(modelId) {
 
 // Model categories for sidebar
 const MODEL_CATEGORIES = [
-  "Gemini 3.1 Flash 图片", "Nano Banana 2 Lite 图片", "Gemini 3.0 Pro 图片",
+  "Nano Banana 3 图片", "Gemini 3.1 Flash 图片", "Nano Banana 2 Lite 图片", "Gemini 3.0 Pro 图片",
   "Veo 3.1 文生视频 (T2V)", "Veo 3.1 图生视频 (I2V)", "Veo 3.1 多图视频 (R2V)",
   "Omni 视频", "视频续写 (Extend)", "视频放大 (Upsample)", "Muse 图片", "Muse 视频", "其他图片模型", "其他视频模型",
 ];
@@ -217,6 +217,7 @@ function getModelCategory(modelId) {
   if (id === 'muse-image') return 'Muse 图片';
   if (id === 'muse-video') return 'Muse 视频';
   if (getModelType(id) === 'image') {
+    if (id.startsWith('gemini-nano-banana-3')) return 'Nano Banana 3 图片';
     if (id.startsWith('gemini-3.1-flash-lite-image')) return 'Nano Banana 2 Lite 图片';
     if (id.startsWith('gemini-3.1-flash-image')) return 'Gemini 3.1 Flash 图片';
     if (id.startsWith('gemini-3.0-pro-image')) return 'Gemini 3.0 Pro 图片';
@@ -232,6 +233,7 @@ function getModelCategory(modelId) {
 }
 
 const FALLBACK_MODELS = {
+  "gemini-nano-banana-3": "Nano Banana 3 - aspects: landscape, portrait, square, four-three, three-four; sizes: 2k, 4k",
   "gemini-3.1-flash-image": "Image generation (alias) - aspects: landscape, portrait, square, four-three, three-four; sizes: 2k, 4k",
   "gemini-3.1-flash-lite-image": "Nano Banana 2 Lite - aspects: landscape, portrait, square, four-three, three-four; sizes: 2k, 4k",
   "gemini-3.0-pro-image": "Image generation (alias) - aspects: landscape, portrait, square, four-three, three-four; sizes: 2k, 4k",
@@ -345,7 +347,7 @@ function parseStudioVariant(id) {
 }
 
 function studioFamilyLabel(id) {
-  const labels = {'gemini-3.1-flash-image': 'Gemini 3.1 Flash', 'gemini-3.1-flash-lite-image': 'Nano Banana 2 Lite', 'gemini-3.0-pro-image': 'Gemini 3.0 Pro'};
+  const labels = {'gemini-nano-banana-3': 'Nano Banana 3', 'gemini-3.1-flash-image': 'Gemini 3.1 Flash', 'gemini-3.1-flash-lite-image': 'Nano Banana 2 Lite', 'gemini-3.0-pro-image': 'Gemini 3.0 Pro'};
   return labels[id] || id.replace(/^veo-/, 'Veo ').replace(/^omni-/, 'Omni ').replace(/-flash$/, ' Flash').replace(/-fast$/, ' Fast').replace(/-quality$/, ' Quality');
 }
 
@@ -538,7 +540,7 @@ function renderSidebar() {
       item.classList.toggle("active", modelId === STATE.selectedModel);
 
       const type = getModelType(modelId);
-      const shortName = modelId.replace("gemini-3.1-flash-image-", "").replace("gemini-3.1-flash-lite-image-", "").replace("gemini-3.0-pro-image-", "");
+      const shortName = modelId.replace("gemini-nano-banana-3-", "").replace("gemini-3.1-flash-image-", "").replace("gemini-3.1-flash-lite-image-", "").replace("gemini-3.0-pro-image-", "");
       const name = document.createElement('span');
       name.textContent = shortName;
       const tag = document.createElement('span');

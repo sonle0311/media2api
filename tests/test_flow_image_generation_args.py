@@ -44,7 +44,7 @@ class FlowClientImageGenerationArgumentTests(unittest.TestCase):
         self.assertIsNone(request[9])
 
     def test_image_requests_follow_frontend_slot_layout(self):
-        for model_name in ("BELUGA", "HARBOR_SEAL", "GEM_PIX_2"):
+        for model_name in ("BELUGA", "BELUGA_THINKING_MED", "HARBOR_SEAL", "GEM_PIX_2"):
             for image_inputs in (
                 None,
                 [],

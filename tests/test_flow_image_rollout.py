@@ -126,6 +126,19 @@ class ImageModelCatalogTests(unittest.TestCase):
             MODEL_CONFIG["gemini-3.0-pro-image-landscape"]["model_name"], "GEM_PIX_2"
         )
 
+    def test_nano_banana_3_variants_mirror_the_default_family(self):
+        primary = {n: e for n, e in MODEL_CONFIG.items() if n.startswith("gemini-3.1-flash-image-")}
+        nano_banana_3 = {n: e for n, e in MODEL_CONFIG.items() if n.startswith("gemini-nano-banana-3-")}
+        self.assertEqual(len(nano_banana_3), len(primary))
+        for name, entry in primary.items():
+            counterpart = nano_banana_3[name.replace("gemini-3.1-flash-image-", "gemini-nano-banana-3-", 1)]
+            self.assertEqual(counterpart["model_name"], "BELUGA_THINKING_MED")
+            self.assertEqual(entry["aspect_ratio"], counterpart["aspect_ratio"])
+            self.assertEqual(entry.get("upsample"), counterpart.get("upsample"))
+            self.assertTrue(counterpart["listed"])
+        openai = {entry["id"] for entry in _get_openai_model_catalog()}
+        self.assertTrue(set(nano_banana_3) <= openai)
+
     def test_catalog_only_references_current_image_fields(self):
         self.assertEqual(
             {
@@ -133,7 +146,7 @@ class ImageModelCatalogTests(unittest.TestCase):
                 for entry in MODEL_CONFIG.values()
                 if entry["type"] == "image"
             },
-            {"BELUGA", "HARBOR_SEAL", "GEM_PIX_2"},
+            {"BELUGA", "BELUGA_THINKING_MED", "HARBOR_SEAL", "GEM_PIX_2"},
         )
         for name in (
             "imagen-4.0-generate-preview-landscape",

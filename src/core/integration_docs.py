@@ -813,11 +813,16 @@ _FLOW_CATALOG_NOTES = _text(
     " Model bám theo bảng model của chính Flow. Omni 1.2 Flash nhận tối đa 10 ảnh tham chiếu (Omni 1.1: 7). Bản nháp Omni 1.2 360p tốn 1/3 credit, gọi bằng ID tường minh omni-1.2-flash-360p-{3..15}s-{landscape|portrait} và cũng nhận tối đa 10 ảnh tham chiếu. Nano Banana Pro là dòng gemini-3.0-pro-image (ID cụ thể gemini-3.0-pro-image-*). Flow gỡ Veo 3.1 Fast, Veo 3.1 Quality và Omni 1.1 Flash vào 2026-12-05: trước ngày đó mô tả trong danh sách kết thúc bằng (retires YYYY-MM-DD); từ ngày đó chúng biến mất khỏi mọi danh sách model và request trả HTTP 400.",
     " 模型以 Flow 自己的模型表为准。Omni 1.2 Flash 最多接受 10 张参考图（Omni 1.1 为 7 张）。Omni 1.2 360p 草稿只需三分之一积分，用显式 ID omni-1.2-flash-360p-{3..15}s-{landscape|portrait} 调用，同样最多 10 张参考图。Nano Banana Pro 是系列 gemini-3.0-pro-image（具体 ID 为 gemini-3.0-pro-image-*）。Flow 将在 2026-12-05 下线 Veo 3.1 Fast、Veo 3.1 Quality 和 Omni 1.1 Flash：此前列表描述以 (retires YYYY-MM-DD) 结尾；从该日起它们不再出现在任何模型列表中，请求会返回 HTTP 400。",
 )
+_NANO_BANANA_3_NOTES = _text(
+    " Nano Banana 3 is the family gemini-nano-banana-3 (concrete IDs gemini-nano-banana-3-*), Flow's BELUGA_THINKING_MED: 1K by default, with 2k and 4k by upscaling like the other image families.",
+    " Nano Banana 3 là dòng gemini-nano-banana-3 (ID cụ thể gemini-nano-banana-3-*), tức BELUGA_THINKING_MED của Flow: mặc định 1K, 2k và 4k bằng cách phóng to như các dòng ảnh khác.",
+    " Nano Banana 3 是系列 gemini-nano-banana-3（具体 ID 为 gemini-nano-banana-3-*），对应 Flow 的 BELUGA_THINKING_MED：默认 1K，2k 和 4k 与其他图片系列一样通过放大获得。",
+)
 for _key in (
     "GET /v1/models", "GET /v1beta/models", "GET /models", "POST /v1/chat/completions",
 ):
     for _language in ("en", "vi", "zh-CN"):
-        ENDPOINT_NOTES[_key]["details"][_language] += _FLOW_CATALOG_NOTES[_language]
+        ENDPOINT_NOTES[_key]["details"][_language] += _FLOW_CATALOG_NOTES[_language] + _NANO_BANANA_3_NOTES[_language]
 
 
 

@@ -501,6 +501,173 @@
   ]
  },
  {
+  "config_path": "generationConfig.imageConfig",
+  "defaults": {
+   "aspectRatio": "16:9",
+   "imageSize": "1K"
+  },
+  "id": "gemini-nano-banana-3",
+  "listed": true,
+  "parameters": {
+   "aspectRatio": {
+    "type": "string",
+    "values": [
+     "16:9",
+     "9:16",
+     "1:1",
+     "4:3",
+     "3:4"
+    ]
+   },
+   "imageSize": {
+    "type": "string",
+    "values": [
+     "1K",
+     "2K",
+     "4K"
+    ]
+   }
+  },
+  "type": "image",
+  "variants": [
+   {
+    "aspectRatio": "16:9",
+    "id": "gemini-nano-banana-3-landscape",
+    "imageSize": "1K",
+    "locally_validated_min_images": 0,
+    "max_images": null,
+    "min_images": 0,
+    "supports_images": true
+   },
+   {
+    "aspectRatio": "16:9",
+    "id": "gemini-nano-banana-3-landscape-2k",
+    "imageSize": "2K",
+    "locally_validated_min_images": 0,
+    "max_images": null,
+    "min_images": 0,
+    "supports_images": true
+   },
+   {
+    "aspectRatio": "16:9",
+    "id": "gemini-nano-banana-3-landscape-4k",
+    "imageSize": "4K",
+    "locally_validated_min_images": 0,
+    "max_images": null,
+    "min_images": 0,
+    "supports_images": true
+   },
+   {
+    "aspectRatio": "9:16",
+    "id": "gemini-nano-banana-3-portrait",
+    "imageSize": "1K",
+    "locally_validated_min_images": 0,
+    "max_images": null,
+    "min_images": 0,
+    "supports_images": true
+   },
+   {
+    "aspectRatio": "9:16",
+    "id": "gemini-nano-banana-3-portrait-2k",
+    "imageSize": "2K",
+    "locally_validated_min_images": 0,
+    "max_images": null,
+    "min_images": 0,
+    "supports_images": true
+   },
+   {
+    "aspectRatio": "9:16",
+    "id": "gemini-nano-banana-3-portrait-4k",
+    "imageSize": "4K",
+    "locally_validated_min_images": 0,
+    "max_images": null,
+    "min_images": 0,
+    "supports_images": true
+   },
+   {
+    "aspectRatio": "1:1",
+    "id": "gemini-nano-banana-3-square",
+    "imageSize": "1K",
+    "locally_validated_min_images": 0,
+    "max_images": null,
+    "min_images": 0,
+    "supports_images": true
+   },
+   {
+    "aspectRatio": "1:1",
+    "id": "gemini-nano-banana-3-square-2k",
+    "imageSize": "2K",
+    "locally_validated_min_images": 0,
+    "max_images": null,
+    "min_images": 0,
+    "supports_images": true
+   },
+   {
+    "aspectRatio": "1:1",
+    "id": "gemini-nano-banana-3-square-4k",
+    "imageSize": "4K",
+    "locally_validated_min_images": 0,
+    "max_images": null,
+    "min_images": 0,
+    "supports_images": true
+   },
+   {
+    "aspectRatio": "4:3",
+    "id": "gemini-nano-banana-3-four-three",
+    "imageSize": "1K",
+    "locally_validated_min_images": 0,
+    "max_images": null,
+    "min_images": 0,
+    "supports_images": true
+   },
+   {
+    "aspectRatio": "4:3",
+    "id": "gemini-nano-banana-3-four-three-2k",
+    "imageSize": "2K",
+    "locally_validated_min_images": 0,
+    "max_images": null,
+    "min_images": 0,
+    "supports_images": true
+   },
+   {
+    "aspectRatio": "4:3",
+    "id": "gemini-nano-banana-3-four-three-4k",
+    "imageSize": "4K",
+    "locally_validated_min_images": 0,
+    "max_images": null,
+    "min_images": 0,
+    "supports_images": true
+   },
+   {
+    "aspectRatio": "3:4",
+    "id": "gemini-nano-banana-3-three-four",
+    "imageSize": "1K",
+    "locally_validated_min_images": 0,
+    "max_images": null,
+    "min_images": 0,
+    "supports_images": true
+   },
+   {
+    "aspectRatio": "3:4",
+    "id": "gemini-nano-banana-3-three-four-2k",
+    "imageSize": "2K",
+    "locally_validated_min_images": 0,
+    "max_images": null,
+    "min_images": 0,
+    "supports_images": true
+   },
+   {
+    "aspectRatio": "3:4",
+    "id": "gemini-nano-banana-3-three-four-4k",
+    "imageSize": "4K",
+    "locally_validated_min_images": 0,
+    "max_images": null,
+    "min_images": 0,
+    "supports_images": true
+   }
+  ]
+ },
+ {
   "config_path": "generationConfig.videoConfig",
   "defaults": {
    "aspectRatio": "16:9",

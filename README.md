@@ -220,7 +220,7 @@ Từ điển của tiện ích mở rộng nằm ở `extension/locales.json`.
 
 ### Tạo ảnh
 
-Hiện tại `/v1/models` và `/models` của Gemini công bố hai dòng model ảnh là Nano Banana 2.1 và Nano Banana 2 Lite, tổng cộng 30 biến thể theo tỷ lệ và độ phân giải. Các tên `gemini-3.1-flash-image-*` đã có vẫn được giữ, và gọi tới Nano Banana 2.1 mới (`BELUGA`). Tên Pro cũ `gemini-3.0-pro-image-*` vẫn gọi tới Nano Banana Pro (`GEM_PIX_2`) nhưng không xuất hiện trong danh sách model. Các model Imagen cũ đã ngừng hỗ trợ; khi model không tồn tại thì không quay về các trường upstream cũ.
+Hiện tại `/v1/models` và `/models` của Gemini công bố ba dòng model ảnh là Nano Banana 3, Nano Banana 2.1 và Nano Banana 2 Lite, tổng cộng 45 biến thể theo tỷ lệ và độ phân giải. Các tên `gemini-3.1-flash-image-*` đã có vẫn được giữ, và gọi tới Nano Banana 2.1 mới (`BELUGA`). Tên Pro cũ `gemini-3.0-pro-image-*` vẫn gọi tới Nano Banana Pro (`GEM_PIX_2`) nhưng không xuất hiện trong danh sách model. Các model Imagen cũ đã ngừng hỗ trợ; khi model không tồn tại thì không quay về các trường upstream cũ.
 
 | Tên công khai hiện tại | Độ phân giải | Tỷ lệ |
 |---|---:|---:|
@@ -243,6 +243,8 @@ Hiện tại `/v1/models` và `/models` của Gemini công bố hai dòng model 
 Nano Banana 2 Lite dùng `gemini-3.1-flash-lite-image-*`, hậu tố tỷ lệ và độ phân giải giống bảng trên, ví dụ `gemini-3.1-flash-lite-image-landscape`, `gemini-3.1-flash-lite-image-portrait-2k`, `gemini-3.1-flash-lite-image-square-4k`. Cũng hỗ trợ tên rút gọn `gemini-3.1-flash-lite-image` đi kèm các tham số `aspectRatio` / `imageSize`.
 
 Các biến thể 2K/4K được tạo bằng cách phóng to chất lượng cao sau khi tạo, không có nghĩa là Lite xuất trực tiếp các độ phân giải này. Chương trình chính gửi rõ ràng model, tỷ lệ và ảnh tham chiếu qua RPC ảnh; giải captcha bằng trình duyệt và bằng dịch vụ bên thứ ba đều chỉ cung cấp captcha. Chế độ `browser` / `personal` không cần khoá của dịch vụ giải captcha bên thứ ba; các yêu cầu tạo ảnh, tải lên, phóng to và video lấy captcha theo action cần thiết. Lite sẽ không tự động chuyển sang model ảnh khác.
+
+Nano Banana 3 (Google công bố 8/12/2026, khóa Flow `BELUGA_THINKING_MED`) dùng `gemini-nano-banana-3-*`, cùng hậu tố tỷ lệ và độ phân giải như bảng trên, ví dụ `gemini-nano-banana-3-landscape` hay `gemini-nano-banana-3-portrait-2k`; gọi gọn bằng `gemini-nano-banana-3` kèm `generationConfig.imageConfig`. Mặc định ra 1K, 2K/4K cũng bằng cách phóng to như các dòng khác. Các khả năng mới của Nano Banana 3 trong Flow (nền trong suốt, tách lớp, phóng tới 8K, trình sửa ảnh, Flow Tools, đến 14 ảnh tham chiếu) chưa được gateway hỗ trợ; gateway hiện chỉ tạo ảnh từ văn bản và ảnh tham chiếu như các dòng khác. Đã thử thật ngày 9/12/2026 trên một tài khoản Ultra: 1K 16:9 ra 2720×1530, 2K 9:16 ra 1536×2688.
 
 ### Tạo video
 

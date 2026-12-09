@@ -235,8 +235,22 @@ def test_from_2026_12_05_the_retired_families_are_not_offered(monkeypatch):
     monkeypatch.setattr(model_resolver, "is_model_retired", after)
     monkeypatch.setattr(routes, "is_model_retired", after)
     families = {item["id"] for item in get_model_parameter_contracts(MODEL_CONFIG)}
-    assert families == {"gemini-3.0-pro-image", "gemini-3.1-flash-image", "gemini-3.1-flash-lite-image",
+    assert families == {"gemini-nano-banana-3", "gemini-3.0-pro-image", "gemini-3.1-flash-image", "gemini-3.1-flash-lite-image",
                         "veo-3.1-lite", "veo-3.1-lite-lower-priority", "omni-1.2-flash"}
     listed = {item["id"] for item in routes._get_openai_model_catalog()}
     assert not any(model.startswith(("veo-3.1-fast", "veo-3.1-quality", "omni-1.1-flash")) for model in listed)
     assert "veo-3.1-lite-4s-landscape" in listed and "omni-1.2-flash" in listed
+
+
+def test_nano_banana_3_resolves_like_the_other_image_families_and_submits_its_own_flow_key():
+    from src.services.flow_client import FlowClient
+
+    request = _openai("gemini-nano-banana-3", generationConfig={"imageConfig": {"aspectRatio": "9:16", "imageSize": "2K"}})
+    resolved = model_resolver.resolve_model_name(request.model, request, MODEL_CONFIG)
+    assert resolved == "gemini-nano-banana-3-portrait-2k"
+    config = MODEL_CONFIG[resolved]
+    assert config["model_name"] == "BELUGA_THINKING_MED" and config["listed"] and config["display_name"] == "Nano Banana 3"
+    assert config["upsample"] == "UPSAMPLE_IMAGE_RESOLUTION_2K"
+    assert config["model_name"] in FlowClient.CURRENT_IMAGE_MODELS
+    plain = _openai("gemini-nano-banana-3")
+    assert model_resolver.resolve_model_name(plain.model, plain, MODEL_CONFIG) == "gemini-nano-banana-3-landscape"

@@ -20,13 +20,15 @@ Luật `path` trong cấu hình tunnel chỉ chuyển tiếp `^/(v1/|health$)`. 
 
 ```bash
 brew install cloudflared
-cloudflared tunnel login                         # mở trình duyệt, chọn domain
+cloudflared tunnel login                         # mở trình duyệt; chọn ĐÚNG zone chứa hostname (chứng chỉ gắn với một zone)
 cloudflared tunnel create flow2api               # in ra <TUNNEL_ID>
-cloudflared tunnel route dns flow2api flow.<domain-của-bạn>
+cloudflared tunnel route dns flow2api flow.<domain-của-bạn>   # xem dòng "Added CNAME ..." phải đúng hostname; nếu thấy hostname.<zone-khác> thì đã chọn nhầm zone: xoá bản ghi đó và tạo tay CNAME trong đúng zone trỏ tới <TUNNEL_ID>.cfargotunnel.com (Proxied)
 cp docs/cloudflared.example.yml ~/.cloudflared/config.yml   # sửa <TUNNEL_ID>, <USER>, hostname
 cloudflared tunnel ingress validate
 cloudflared tunnel run flow2api                  # thử chạy; Ctrl+C để dừng
-sudo cloudflared service install                 # chạy nền khi khởi động máy (tuỳ chọn)
+cloudflared service install                      # LaunchAgent của người dùng (không sudo); chỉ chạy khi đã đăng nhập máy
+# Plist sinh ra thiếu tham số: thêm "tunnel", "run", "flow2api" vào ProgramArguments của
+# ~/Library/LaunchAgents/com.cloudflare.cloudflared.plist, rồi launchctl bootout/bootstrap lại.
 ```
 
 Dùng tunnel có tên và domain cố định. Quick tunnel `trycloudflare.com` đổi URL mỗi lần chạy lại.
@@ -63,7 +65,7 @@ Script gửi các header này tới gateway ở mọi request, che giá trị tr
 ## Gỡ
 
 ```bash
-sudo cloudflared service uninstall
+cloudflared service uninstall
 cloudflared tunnel delete flow2api
 ```
 Rồi xoá bản ghi CNAME `flow` trong DNS của Cloudflare.

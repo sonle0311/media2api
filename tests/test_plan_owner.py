@@ -99,19 +99,19 @@ class StorageTests(unittest.IsolatedAsyncioTestCase):
         saved = await self.db.add_token(Token(st="s2", at="a2", email="b@example.com", name="b", plan_owner=True))
         self.assertTrue((await self.db.get_token(saved)).plan_owner)
 
-    async def test_existing_ultra_accounts_keep_their_access_when_the_column_is_added(self):
+    async def test_adding_the_column_marks_nobody_and_never_touches_a_flag_set_by_hand(self):
         ultra = await self.db.add_token(Token(st="s1", at="a1", email="u@example.com", name="u", user_paygate_tier=ULTRA))
         pro = await self.db.add_token(Token(st="s2", at="a2", email="p@example.com", name="p", user_paygate_tier=PRO))
         async with self.db._connect(write=True) as conn:
             await conn.execute("ALTER TABLE tokens DROP COLUMN plan_owner")
             await conn.commit()
         await self.db.check_and_migrate_db()
-        self.assertTrue((await self.db.get_token(ultra)).plan_owner)
-        self.assertFalse((await self.db.get_token(pro)).plan_owner)
-        # A second pass must not flip anything back on after the owner was set by hand
-        await self.db.update_token(ultra, plan_owner=False)
-        await self.db.check_and_migrate_db()
+        # Only the person who pays the plan knows who the owner is: the tier says nothing about it
         self.assertFalse((await self.db.get_token(ultra)).plan_owner)
+        self.assertFalse((await self.db.get_token(pro)).plan_owner)
+        await self.db.update_token(ultra, plan_owner=True)
+        await self.db.check_and_migrate_db()
+        self.assertTrue((await self.db.get_token(ultra)).plan_owner)
 
     async def test_the_account_update_path_sets_and_clears_the_flag_and_leaves_it_alone_when_absent(self):
         from src.services.token_manager import TokenManager

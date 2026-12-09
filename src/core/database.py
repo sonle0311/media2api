@@ -558,12 +558,6 @@ class Database:
                             await db.execute(
                                 f"ALTER TABLE tokens ADD COLUMN {col_name} {col_type}"
                             )
-                            if col_name == "plan_owner":
-                                # Ultra accounts could already be given the zero-credit models; keep that
-                                # until the owner is marked by hand (accounts that fail are skipped per request).
-                                await db.execute(
-                                    "UPDATE tokens SET plan_owner = 1 WHERE user_paygate_tier = 'PAYGATE_TIER_TWO'"
-                                )
                             print(f"  ✓ Added column '{col_name}' to tokens table")
                         except Exception as e:
                             print(f"  ✗ Failed to add column '{col_name}': {e}")

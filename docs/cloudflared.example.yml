@@ -1,0 +1,12 @@
+# Mẫu cấu hình Cloudflare Tunnel cho Flow2API: chỉ /v1/* và /health ra Internet.
+# Hướng dẫn đầy đủ: docs/CLOUDFLARE_TUNNEL_VI.md
+# Đổi <TUNNEL_ID>, <USER> và hostname; lưu thành ~/.cloudflared/config.yml.
+tunnel: <TUNNEL_ID>
+credentials-file: /Users/<USER>/.cloudflared/<TUNNEL_ID>.json
+
+ingress:
+  # Chỉ /v1/... và đúng /health. Mọi thứ khác (/manage, /login, /api/*, /tmp/*, /static/*, /v1beta/*) rơi xuống luật 404.
+  - hostname: flow.example.com
+    path: ^/(v1/|health$)
+    service: http://localhost:8000
+  - service: http_status:404

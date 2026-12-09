@@ -1,0 +1,69 @@
+# Cloudflare Tunnel cho Flow2API (chỉ `/v1` và `/health`)
+
+Dùng khi một agent chạy trong sandbox chỉ ra được cổng 443 (ví dụ `HTTP 403: Port 8000 not allowed for HTTP`) và bạn muốn nó gọi gateway mà không phải copy-paste. Tunnel nối `https://flow.<domain-của-bạn>` tới `localhost:8000` trên máy chạy gateway.
+
+## Cái gì ra Internet
+
+Luật `path` trong cấu hình tunnel chỉ chuyển tiếp `^/(v1/|health$)`. Còn lại trả 404 ngay tại `cloudflared`, không tới gateway.
+
+| Đường dẫn | Qua tunnel | Ghi chú |
+|---|---|---|
+| `/v1/models`, `/v1/jobs`, `/v1/chat/completions` | có | Cần API key |
+| `/health` | có | Công khai; lộ số tài khoản, số tài khoản sắp hết hạn, kiểu captcha |
+| `/manage`, `/login`, `/api/*`, `/static/*` | không | Trang quản trị và API quản trị |
+| `/tmp/*` | không | File kết quả đã cache (xem "Giới hạn") |
+| `/v1beta/*` | không | Giao thức Gemini; script flow2api không dùng |
+
+Đã kiểm bằng `cloudflared tunnel ingress rule <url>` (không cần tài khoản): `/v1/*` và `/health` khớp luật 0; `/manage`, `/login`, `/api/tokens`, `/tmp/x.png`, `/v1beta/models`, `/healthz`, `/v1` (không có dấu `/` cuối) và `/` khớp luật 404. Luật path chỉ so chuỗi, nên `/v1/../manage` vẫn khớp luật 0; gateway trả 404 cho mọi dạng traversal đã thử (`/v1/../manage`, `/v1/%2e%2e/manage`, `/v1/..%2fmanage`, `/v1/../api/tokens`), và mọi endpoint `/v1` đều đòi API key.
+
+## Dựng tunnel
+
+```bash
+brew install cloudflared
+cloudflared tunnel login                         # mở trình duyệt, chọn domain
+cloudflared tunnel create flow2api               # in ra <TUNNEL_ID>
+cloudflared tunnel route dns flow2api flow.<domain-của-bạn>
+cp docs/cloudflared.example.yml ~/.cloudflared/config.yml   # sửa <TUNNEL_ID>, <USER>, hostname
+cloudflared tunnel ingress validate
+cloudflared tunnel run flow2api                  # thử chạy; Ctrl+C để dừng
+sudo cloudflared service install                 # chạy nền khi khởi động máy (tuỳ chọn)
+```
+
+Dùng tunnel có tên và domain cố định. Quick tunnel `trycloudflare.com` đổi URL mỗi lần chạy lại.
+
+Kiểm tra từ bên ngoài: `curl https://flow.<domain>/health` ra JSON; `curl -i https://flow.<domain>/manage` ra 404.
+
+## Key riêng cho agent
+
+Qua tunnel, API key là thứ duy nhất chặn người lạ gen tốn credit. Trong trang quản trị tạo một key riêng cho agent, đặt hạn mức credit tháng thấp, và thu hồi riêng khi cần. Đổi mật khẩu admin sang mật khẩu mạnh, vì dù `/manage` bị chặn ở tunnel nó vẫn mở ở `localhost:8000`.
+
+## Cấu hình phía client
+
+`~/.config/flow2api/env` (quyền 600) của môi trường chạy agent:
+
+```
+FLOW2API_BASE_URL=https://flow.<domain-của-bạn>
+FLOW2API_API_KEY=<key riêng của agent>
+```
+
+Nếu bạn đặt thêm Cloudflare Access (service token) trước hostname này, thêm:
+
+```
+FLOW2API_EXTRA_HEADERS=CF-Access-Client-Id: <id>; CF-Access-Client-Secret: <secret>
+```
+
+Script gửi các header này tới gateway ở mọi request, che giá trị trong thông báo lỗi, không in ra, và không mang chúng sang host khác khi bị chuyển hướng. `flow2api.py check` chỉ in tên header. Không đặt `Authorization`, `Host`, `Content-*`, `Accept` ở đây (script từ chối).
+
+## Giới hạn
+
+- **File kết quả:** tunnel không chuyển `/tmp/*`. Khi cache của gateway tắt (`cache_enabled = 0`, trạng thái máy này), gateway trả liên kết ảnh chính thức của Flow (domain của Google), nên sandbox của agent phải tải được domain đó; tunnel không liên quan. Khi bật cache, script tải file từ `https://flow.<domain>/tmp/...` và sẽ nhận 404; lúc đó phải thêm `/tmp/` vào luật path (file có tên ngẫu nhiên, không đòi key). Chưa kiểm đường tải kết quả từ sandbox với một lần gen thật (tốn credit).
+- **Timeout:** Cloudflare cắt kết nối proxy sau khoảng 100 giây không có dữ liệu (lỗi 524). Script dùng job API và poll nên video dài vẫn ổn; luồng stream cũ trên `/v1/chat/completions` có thể bị cắt.
+- **`X-Forwarded-*`:** gateway chưa được cấu hình tin proxy; URL dựng từ `Host`. Không ảnh hưởng `/v1`.
+
+## Gỡ
+
+```bash
+sudo cloudflared service uninstall
+cloudflared tunnel delete flow2api
+```
+Rồi xoá bản ghi CNAME `flow` trong DNS của Cloudflare.

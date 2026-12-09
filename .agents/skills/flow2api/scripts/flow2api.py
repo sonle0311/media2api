@@ -16,6 +16,8 @@ image/video/batch accept --dry-run: validate and print the request without sendi
 
 Config (never printed): FLOW2API_BASE_URL (default http://localhost:8000, no /v1) and FLOW2API_API_KEY,
 read from the environment or from ~/.config/flow2api/env (KEY=value lines, chmod 600).
+Optional FLOW2API_EXTRA_HEADERS="Name: value; Other-Name: value" adds headers to every request to the gateway
+(for example Cloudflare Access service tokens when it sits behind a tunnel); values are masked in errors.
 
 Every image/video call is a paid generation: run it only when the user asked for it. The job API
 (POST /v1/jobs with an Idempotency-Key) is used when the server has it, so a dropped connection or a
@@ -65,7 +67,29 @@ class Flow2APIError(Exception):
 
 
 # ---------------- config ----------------
+EXTRA_HEADERS = {}   # set by load_config from FLOW2API_EXTRA_HEADERS; sent only to the gateway's own host
+_FORBIDDEN_HEADERS = {"authorization", "host", "content-type", "content-length", "accept", "transfer-encoding", "connection"}
+
+
+def parse_extra_headers(text):
+    out = {}
+    for part in re.split(r"[;\n]", text or ""):
+        part = part.strip()
+        if not part:
+            continue
+        name, sep, value = part.partition(":")
+        name, value = name.strip(), value.strip()
+        if (not sep or not re.fullmatch(r"[A-Za-z0-9-]+", name) or not value or name.lower() in _FORBIDDEN_HEADERS
+                or re.search(r"[\r\n\x00]", value)):
+            # The offending text is not echoed: it may be a secret.
+            raise ValueError("FLOW2API_EXTRA_HEADERS: mỗi mục phải có dạng `Tên-Header: giá trị` (tên chỉ gồm chữ, số, dấu gạch; "
+                             "không dùng Authorization, Host, Content-*, Accept), cách nhau bằng dấu `;`")
+        out[name] = value
+    return out
+
+
 def load_config():
+    global EXTRA_HEADERS
     vals = {}
     if CONF_FILE.exists():
         for line in CONF_FILE.read_text(encoding="utf-8").splitlines():
@@ -74,6 +98,10 @@ def load_config():
                 k, v = line.split("=", 1); vals[k.strip()] = v.strip().strip('"').strip("'")
     root = os.environ.get("FLOW2API_BASE_URL") or vals.get("FLOW2API_BASE_URL") or DEFAULT_ROOT
     key = os.environ.get("FLOW2API_API_KEY") or vals.get("FLOW2API_API_KEY") or ""
+    try:
+        EXTRA_HEADERS = parse_extra_headers(os.environ.get("FLOW2API_EXTRA_HEADERS") or vals.get("FLOW2API_EXTRA_HEADERS") or "")
+    except ValueError as e:
+        raise SystemExit("LỖI: %s" % e)
     root = root.rstrip("/")
     if root.endswith("/v1"):
         root = root[:-3]
@@ -81,7 +109,24 @@ def load_config():
 
 
 def redact(text, key):
-    return text.replace(key, "***") if key else text
+    for secret in [key] + [v for v in EXTRA_HEADERS.values() if len(v) >= 8]:
+        if secret:
+            text = text.replace(secret, "***")
+    return text
+
+
+class _SafeRedirect(urllib.request.HTTPRedirectHandler):
+    """A redirect to another host (for example a Cloudflare Access login page) must not receive the key or the extra headers."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        new = super().redirect_request(req, fp, code, msg, headers, newurl)
+        if new is not None and urllib.parse.urlparse(newurl).netloc != urllib.parse.urlparse(req.full_url).netloc:
+            for name in ["Authorization", *EXTRA_HEADERS]:
+                new.headers.pop(name.capitalize(), None)
+        return new
+
+
+urllib.request.install_opener(urllib.request.build_opener(_SafeRedirect))
 
 
 def load_contract(path=None):
@@ -255,7 +300,7 @@ CODE_HINT = {
     "provider_auth_failed": "Server Flow2API chưa có key đúng của cổng muse2api (Cấu hình → Muse); báo người dùng, không thử lại.",
     "provider_unreachable": "Cổng muse2api không chạy hoặc không với tới được; báo người dùng, không thử lại.",
     "no_account_available": "muse.ai không còn tài khoản sẵn sàng (hết phiên đăng nhập hoặc đang nghỉ); báo người dùng đăng nhập lại ở trang Token → Tài khoản muse.ai.",
-    "not_gateway": "Phản hồi này KHÔNG phải của gateway Flow2API (gateway luôn trả JSON): có proxy/sandbox chặn giữa đường, thường do chính sách mạng chỉ cho một số cổng. Không phải lỗi key; báo người dùng chạy lệnh từ môi trường gọi được localhost:8000 hoặc cho phép cổng đó.",
+    "not_gateway": "Phản hồi này KHÔNG phải của gateway Flow2API (gateway luôn trả JSON): có proxy/sandbox/tunnel chặn giữa đường (cổng bị chặn, hoặc Cloudflare Access đòi service token: đặt FLOW2API_EXTRA_HEADERS). Không phải lỗi key; báo người dùng.",
 }
 
 
@@ -288,7 +333,8 @@ def api_error(status, raw, headers, key, after_submit=False):
 def http_json(root, key, method, path, body=None, headers=None, timeout=60, opener=None):
     """One JSON request. Returns (status, response headers, parsed body); raises Flow2APIError on HTTP errors and network failures."""
     data = json.dumps(body).encode("utf-8") if body is not None else None
-    hdrs = {"Authorization": "Bearer " + key, "Accept": "application/json"}
+    hdrs = dict(EXTRA_HEADERS)
+    hdrs.update({"Authorization": "Bearer " + key, "Accept": "application/json"})
     if data is not None:
         hdrs["Content-Type"] = "application/json"
     hdrs.update(headers or {})
@@ -364,7 +410,7 @@ def parse_sse(chunks):
 
 def post_stream(root, key, body, on_progress, timeout=3600, opener=None):
     req = urllib.request.Request(root + "/v1/chat/completions", data=json.dumps(body).encode("utf-8"), method="POST",
-                                 headers={"Authorization": "Bearer " + key, "Content-Type": "application/json", "Accept": "text/event-stream"})
+                                 headers={**EXTRA_HEADERS, "Authorization": "Bearer " + key, "Content-Type": "application/json", "Accept": "text/event-stream"})
     try:
         resp = (opener or urllib.request.urlopen)(req, timeout=timeout)
     except urllib.error.HTTPError as e:
@@ -502,6 +548,8 @@ def download(url, dest, key, root):
     req = urllib.request.Request(url)
     if urllib.parse.urlparse(url).netloc == urllib.parse.urlparse(root).netloc:
         req.add_header("Authorization", "Bearer " + key)
+        for name, value in EXTRA_HEADERS.items():
+            req.add_header(name, value)
     with urllib.request.urlopen(req, timeout=600) as r, open(dest, "wb") as f:
         while True:
             b = r.read(1 << 16)
@@ -614,7 +662,8 @@ def preflight(model, listing, log):
 # ---------------- commands ----------------
 def cmd_check(a):
     root, key = load_config()
-    print("root:", root, "| key:", "đã đặt" if key else "CHƯA ĐẶT")
+    print("root:", root, "| key:", "đã đặt" if key else "CHƯA ĐẶT",
+          "| header phụ:", ", ".join(EXTRA_HEADERS) if EXTRA_HEADERS else "không")
     if not key:
         print("Đặt FLOW2API_API_KEY trong môi trường hoặc %s rồi chạy lại." % CONF_FILE); return 2
     errors = []

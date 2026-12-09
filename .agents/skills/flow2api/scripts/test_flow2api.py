@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Tests for flow2api.py. No paid generation: a local fake server answers every request.
 Run: python3 test_flow2api.py   (Python 3.9+, standard library only)"""
-import contextlib, io, json, os, pathlib, sys, tempfile, threading, time, unittest
+import contextlib, io, json, os, pathlib, sys, tempfile, threading, time, unittest, urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
@@ -556,6 +556,42 @@ class WireTests(Base):
         self.assertNotIn("Server đang chạy", text); self.assertNotIn(KEY, text)
         Fake.reset()
         self.assertEqual(F.api_error(403, '{"detail": "model not allowed"}', None, KEY).code, None)
+
+    def test_extra_headers_reach_only_the_gateway_and_never_show_their_values(self):
+        secret = "secret-ABCDEFGH"
+        os.environ["FLOW2API_EXTRA_HEADERS"] = "CF-Access-Client-Id: id-12345678.access; CF-Access-Client-Secret: " + secret
+        try:
+            Fake.reset()
+            code, text = self.check_text(self.root, KEY)
+            self.assertEqual(code, 0)
+            self.assertIn("CF-Access-Client-Id", text); self.assertIn("CF-Access-Client-Secret", text)
+            self.assertNotIn(secret, text); self.assertNotIn("id-12345678", text)
+            sent = [{k.lower(): v for k, v in call[2].items()} for call in Fake.calls if call[0] == "GET" and call[1].startswith("/v1/models")]
+            self.assertTrue(sent)
+            self.assertTrue(all(h["cf-access-client-secret"] == secret and h["authorization"] == "Bearer " + KEY for h in sent))
+            F.http_json(self.root, KEY, "POST", "/v1/jobs", {"x": 1}, {"Idempotency-Key": "k1"})
+            self.assertEqual({k.lower(): v for k, v in self.posts()[-1][2].items()}["cf-access-client-id"], "id-12345678.access")
+            self.assertEqual(F.redact("boom " + secret, KEY), "boom ***")
+            # a redirect to another host keeps neither the key nor the extra headers
+            handler = F._SafeRedirect()
+            req = urllib.request.Request("http://gateway.example/v1/models", headers={"Authorization": "Bearer " + KEY, **F.EXTRA_HEADERS})
+            elsewhere = handler.redirect_request(req, None, 302, "Found", {}, "https://login.example/x")
+            self.assertEqual(elsewhere.headers, {})
+            same = handler.redirect_request(req, None, 302, "Found", {}, "http://gateway.example/v1/models/")
+            self.assertIn("Authorization", same.headers); self.assertIn("Cf-access-client-secret", same.headers)
+        finally:
+            del os.environ["FLOW2API_EXTRA_HEADERS"]; F.EXTRA_HEADERS = {}
+
+    def test_malformed_extra_headers_are_refused_without_echoing_them(self):
+        os.environ["FLOW2API_API_KEY"] = KEY
+        try:
+            for bad in ("Authorization: supersecretvalue", "Bad Name: supersecretvalue", "no-colon-supersecretvalue", "X-Empty:"):
+                os.environ["FLOW2API_EXTRA_HEADERS"] = bad
+                with self.assertRaises(SystemExit) as c:
+                    F.load_config()
+                self.assertIn("FLOW2API_EXTRA_HEADERS", str(c.exception)); self.assertNotIn("supersecretvalue", str(c.exception))
+        finally:
+            os.environ.pop("FLOW2API_EXTRA_HEADERS", None); del os.environ["FLOW2API_API_KEY"]; F.EXTRA_HEADERS = {}
 
     def test_errors_do_not_leak_the_key(self):
         for scenario in ("422",):

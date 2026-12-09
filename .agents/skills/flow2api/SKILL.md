@@ -14,6 +14,8 @@ Gọi máy chủ Flow2API của người dùng để tạo ảnh và video, từ
 
 Script đọc `FLOW2API_BASE_URL` (mặc định `http://localhost:8000`, không có `/v1`; giữ tiền tố proxy nếu có) và `FLOW2API_API_KEY` từ môi trường, nếu không có thì từ `~/.config/flow2api/env` (dòng `KEY=value`, quyền 600).
 
+Gateway đứng sau tunnel HTTPS (sandbox chỉ ra được cổng 443)? Đặt `FLOW2API_BASE_URL=https://<hostname>`. Nếu trước hostname có Cloudflare Access, thêm `FLOW2API_EXTRA_HEADERS=CF-Access-Client-Id: <id>; CF-Access-Client-Secret: <secret>` vào cùng file env: script gửi các header đó tới gateway ở mọi request, che giá trị khi in lỗi và không mang chúng sang host khác. `check` chỉ in tên header. Cách dựng tunnel chỉ cho `/v1` và `/health`: `docs/CLOUDFLARE_TUNNEL_VI.md` trong repo.
+
 **Key là bí mật**: không hỏi key qua chat, không in, không ghi vào file dự án hay tham số lệnh. Nếu `check` báo "CHƯA ĐẶT", bảo người dùng tự chạy trong terminal của họ:
 
 ```bash

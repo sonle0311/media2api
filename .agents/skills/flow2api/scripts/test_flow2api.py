@@ -556,6 +556,9 @@ class WireTests(Base):
         self.assertNotIn("Server đang chạy", text); self.assertNotIn(KEY, text)
         Fake.reset()
         self.assertEqual(F.api_error(403, '{"detail": "model not allowed"}', None, KEY).code, None)
+        # Cloudflare's own JSON error (e.g. 1010, banned user agent) is not the gateway either
+        cf = json.dumps({"title": "Error 1010: Access denied", "status": 403, "detail": "blocked by signature", "error_code": 1010, "ray_id": "abc", "cloudflare_error": True})
+        self.assertEqual(F.api_error(403, cf, None, KEY).code, "not_gateway")
 
     def test_extra_headers_reach_only_the_gateway_and_never_show_their_values(self):
         secret = "secret-ABCDEFGH"
@@ -569,6 +572,7 @@ class WireTests(Base):
             sent = [{k.lower(): v for k, v in call[2].items()} for call in Fake.calls if call[0] == "GET" and call[1].startswith("/v1/models")]
             self.assertTrue(sent)
             self.assertTrue(all(h["cf-access-client-secret"] == secret and h["authorization"] == "Bearer " + KEY for h in sent))
+            self.assertTrue(all(h["user-agent"] == F.USER_AGENT and not h["user-agent"].startswith("Python-urllib") for h in sent))
             F.http_json(self.root, KEY, "POST", "/v1/jobs", {"x": 1}, {"Idempotency-Key": "k1"})
             self.assertEqual({k.lower(): v for k, v in self.posts()[-1][2].items()}["cf-access-client-id"], "id-12345678.access")
             self.assertEqual(F.redact("boom " + secret, KEY), "boom ***")

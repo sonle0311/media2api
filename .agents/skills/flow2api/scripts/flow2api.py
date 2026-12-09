@@ -28,6 +28,7 @@ import argparse, base64, codecs, json, mimetypes, os, pathlib, random, re, sys, 
 from concurrent.futures import ThreadPoolExecutor
 
 DEFAULT_ROOT = "http://localhost:8000"
+USER_AGENT = "flow2api-client/1.0"   # Cloudflare refuses the default Python-urllib agent (error 1010) before the gateway sees the request
 CONF_FILE = pathlib.Path.home() / ".config" / "flow2api" / "env"
 CONTRACT_FILE = pathlib.Path(__file__).resolve().parent.parent / "references" / "contract.json"
 DEFAULT_IMAGE_MODEL = "gemini-3.1-flash-image"
@@ -310,17 +311,18 @@ def _retryable(status, msg, code=None):
     return status == 429 or bool(RETRY_TEXT.search(msg or ""))
 
 
-
-def _is_json_object(raw):
+def _from_gateway(raw):
+    """The gateway answers errors in JSON; a plain-text body, or JSON that Cloudflare generated itself, comes from something in front of it."""
     try:
-        return isinstance(json.loads(raw), dict)
+        j = json.loads(raw)
     except Exception:
         return False
+    return isinstance(j, dict) and not j.get("cloudflare_error") and "ray_id" not in j
 
 
 def api_error(status, raw, headers, key, after_submit=False):
     msg, code, retry_after = _error_fields(redact(raw, key))
-    if code is None and not _is_json_object(raw):
+    if code is None and not _from_gateway(raw):
         code = "not_gateway"
     try:
         retry_after = float(headers.get("Retry-After") if headers is not None and headers.get("Retry-After") else retry_after)
@@ -333,7 +335,7 @@ def api_error(status, raw, headers, key, after_submit=False):
 def http_json(root, key, method, path, body=None, headers=None, timeout=60, opener=None):
     """One JSON request. Returns (status, response headers, parsed body); raises Flow2APIError on HTTP errors and network failures."""
     data = json.dumps(body).encode("utf-8") if body is not None else None
-    hdrs = dict(EXTRA_HEADERS)
+    hdrs = {"User-Agent": USER_AGENT, **EXTRA_HEADERS}
     hdrs.update({"Authorization": "Bearer " + key, "Accept": "application/json"})
     if data is not None:
         hdrs["Content-Type"] = "application/json"
@@ -410,7 +412,7 @@ def parse_sse(chunks):
 
 def post_stream(root, key, body, on_progress, timeout=3600, opener=None):
     req = urllib.request.Request(root + "/v1/chat/completions", data=json.dumps(body).encode("utf-8"), method="POST",
-                                 headers={**EXTRA_HEADERS, "Authorization": "Bearer " + key, "Content-Type": "application/json", "Accept": "text/event-stream"})
+                                 headers={"User-Agent": USER_AGENT, **EXTRA_HEADERS, "Authorization": "Bearer " + key, "Content-Type": "application/json", "Accept": "text/event-stream"})
     try:
         resp = (opener or urllib.request.urlopen)(req, timeout=timeout)
     except urllib.error.HTTPError as e:
@@ -545,7 +547,7 @@ def download(url, dest, key, root):
     url = safe_url(url, root)
     if url.startswith("data:"):
         dest.write_bytes(base64.b64decode(url.split(",", 1)[1])); return dest
-    req = urllib.request.Request(url)
+    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
     if urllib.parse.urlparse(url).netloc == urllib.parse.urlparse(root).netloc:
         req.add_header("Authorization", "Bearer " + key)
         for name, value in EXTRA_HEADERS.items():

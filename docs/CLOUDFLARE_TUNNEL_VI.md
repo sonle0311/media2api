@@ -59,6 +59,7 @@ Script gửi các header này tới gateway ở mọi request, che giá trị tr
 ## Giới hạn
 
 - **File kết quả:** tunnel không chuyển `/tmp/*`. Khi cache của gateway tắt (`cache_enabled = 0`, trạng thái máy này), gateway trả liên kết ảnh chính thức của Flow (domain của Google), nên sandbox của agent phải tải được domain đó; tunnel không liên quan. Khi bật cache, script tải file từ `https://flow.<domain>/tmp/...` và sẽ nhận 404; lúc đó phải thêm `/tmp/` vào luật path (file có tên ngẫu nhiên, không đòi key). Chưa kiểm đường tải kết quả từ sandbox với một lần gen thật (tốn credit).
+- **User-Agent:** Cloudflare chặn User-Agent mặc định của Python (`Python-urllib`, lỗi 1010, HTTP 403) trước khi request tới gateway. Script flow2api gửi `flow2api-client/1.0`; client khác (curl, SDK, script tự viết) có thể cần tự đặt User-Agent. Lỗi này do Cloudflare sinh ra, không phải do key.
 - **Timeout:** Cloudflare cắt kết nối proxy sau khoảng 100 giây không có dữ liệu (lỗi 524). Script dùng job API và poll nên video dài vẫn ổn; luồng stream cũ trên `/v1/chat/completions` có thể bị cắt.
 - **`X-Forwarded-*`:** gateway chưa được cấu hình tin proxy; URL dựng từ `Host`. Không ảnh hưởng `/v1`.
 

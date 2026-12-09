@@ -21,7 +21,7 @@ from src.services.client_keys import ClientKeyService
 IMAGE_LANDSCAPE = "gemini-3.1-flash-image-landscape"
 IMAGE_SQUARE = "gemini-3.1-flash-image-square"
 OTHER_IMAGE = "gemini-3.0-pro-image-landscape"
-VIDEO = "veo-3.1-fast-4s-landscape"
+VIDEO = "veo-3.1-lite-4s-landscape"
 
 
 class ClientKeyModelTests(unittest.IsolatedAsyncioTestCase):
@@ -153,12 +153,12 @@ class ClientKeyModelTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((own.status_code, hidden.status_code), (200, 404))
 
     async def test_a_family_is_listed_when_one_of_its_variants_is_allowed(self):
-        secret = await self.create_key(["omni-1.1-flash-10s-landscape"])
+        secret = await self.create_key(["omni-1.2-flash-10s-landscape"])
         visible = await self.listed(secret)
-        self.assertIn("omni-1.1-flash", visible)
-        self.assertIn("omni-1.1-flash-10s-landscape", visible)
-        self.assertNotIn("omni-1.2-flash", visible)
-        self.assertNotIn("omni-1.1-flash-8s-landscape", visible)
+        self.assertIn("omni-1.2-flash", visible)
+        self.assertIn("omni-1.2-flash-10s-landscape", visible)
+        self.assertNotIn("veo-3.1-lite", visible)
+        self.assertNotIn("omni-1.2-flash-8s-landscape", visible)
 
     async def test_admin_api_validates_and_updates_the_allow_list(self):
         for bad in (["no-such-model"], ["gemini-*-nothing"], ["bad name"], ["type:audio"], [""], ["a" * 101]):
@@ -193,7 +193,7 @@ class ClientKeyModelTests(unittest.IsolatedAsyncioTestCase):
         models = {entry["id"]: entry for entry in response.json()["models"]}
         self.assertEqual(models[IMAGE_LANDSCAPE], {"id": IMAGE_LANDSCAPE, "type": "image", "kind": "model"})
         self.assertEqual(models["gemini-3.1-flash-image"]["kind"], "family")
-        self.assertEqual(models["omni-1.1-flash"], {"id": "omni-1.1-flash", "type": "video", "kind": "family"})
+        self.assertEqual(models["omni-1.2-flash"], {"id": "omni-1.2-flash", "type": "video", "kind": "family"})
 
     async def test_allow_list_survives_a_restart(self):
         secret = await self.create_key([IMAGE_LANDSCAPE, "type:video"])

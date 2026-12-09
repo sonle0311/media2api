@@ -21,10 +21,9 @@ from src.services.generation_handler import MODEL_CONFIG
 ROOT = Path(__file__).resolve().parents[1]
 NODE = shutil.which("node") or r"C:\Program Files\nodejs\node.exe"
 LOCALES = ("en", "vi", "zh-CN")
-FAMILIES = {
-    "gemini-3.0-pro-image", "gemini-3.1-flash-image", "gemini-3.1-flash-lite-image",
-    "veo-3.1-fast", "veo-3.1-lite", "veo-3.1-quality", "omni-1.1-flash", "omni-1.2-flash",
-}
+# The families Flow offers today. Retired ones (Veo 3.1 Fast/Quality and Omni 1.1 left on 2026-12-05) drop out of
+# the registry by themselves, so the expectation follows the registry rather than a fixed list.
+FAMILIES = {contract["id"] for contract in get_model_parameter_contracts(MODEL_CONFIG)}
 
 
 def build_prompts(reference=None, root="https://example.com/proxy/flow", locales=LOCALES):
@@ -192,7 +191,7 @@ def test_examples_parse_and_resolve_against_registry(prompts):
                     modes.add(payload["generationConfig"]["videoConfig"]["mode"])
             elif "contents" in payload:
                 GeminiGenerateContentRequest.model_validate(payload)
-        assert video_families == {family for family in FAMILIES if not family.startswith("gemini")}
+        assert video_families and video_families <= {family for family in FAMILIES if not family.startswith("gemini")}
         assert modes == {"t2v", "i2v", "r2v", "auto", "extend", "edit"}
         for block in re.findall(r"```python\n(.*?)\n```", prompt, re.S):
             compile(block, "agent-prompt-example", "exec")
@@ -288,3 +287,26 @@ def test_prompt_covers_key_restrictions_retirement_and_omni_extend_edit(prompts)
     }
     assert retiring and all(model_id.startswith(("omni-1.1", "veo-3.1-fast", "veo-3.1-quality", "veo_3_1")) for model_id in retiring)
     assert not any(is_model_retired(MODEL_CONFIG[model_id], today=__import__("datetime").date(2026, 12, 4)) for model_id in retiring)
+
+
+def test_prompt_is_built_from_the_families_the_registry_offers_after_a_retirement():
+    contracts = copy.deepcopy(get_model_parameter_contracts(MODEL_CONFIG))
+    # The state after 2026-12-05: only these families remain.
+    kept = [item for item in contracts if item["id"] in {
+        "gemini-3.1-flash-image", "veo-3.1-lite", "omni-1.2-flash"}]
+    assert len(kept) == 3
+    for prompt in build_prompts({"model_parameters": kept}, locales=("en", "vi", "zh-CN")):
+        assert all(table_rows(prompt, item["id"]) for item in kept)
+        assert not table_rows(prompt, "veo-3.1-fast") and not table_rows(prompt, "omni-1.1-flash")
+        assert "veo-3.1-quality" not in "".join(line for line in prompt.splitlines() if line.startswith("| "))
+
+
+@pytest.mark.parametrize("keep", [
+    {"veo-3.1-lite", "omni-1.2-flash"},        # no image family
+    {"gemini-3.1-flash-image"},                 # no video family
+])
+def test_prompt_is_refused_without_both_an_image_and_a_video_family(keep):
+    contracts = [item for item in get_model_parameter_contracts(MODEL_CONFIG) if item["id"] in keep]
+    with pytest.raises(subprocess.CalledProcessError) as raised:
+        build_prompts({"model_parameters": contracts}, locales=("en",))
+    assert "image and video model family contracts" in raised.value.stderr

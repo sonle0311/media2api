@@ -2,6 +2,8 @@
 
 import json
 import unittest
+
+import pytest
 from unittest.mock import AsyncMock, patch
 
 from src.core.integration_reference import build_integration_reference
@@ -98,6 +100,7 @@ def test_complete_integration_reference_keeps_local_features_and_adds_omni_12():
     assert ("GET", "/api/browser-desktop/config") in endpoints
 
 
+@pytest.mark.usefixtures("before_flow_retirement")
 def test_public_catalog_preserves_previous_models_and_lists_all_omni_12_variants():
     listed = {model["id"] for model in _get_openai_model_catalog()}
     standard = {"omni-1.2-flash"}

@@ -13,7 +13,7 @@ import pytest
 from src.main import app
 from src.api import admin
 from src.services.generation_handler import MODEL_CONFIG
-from src.core.model_resolver import get_base_model_aliases, get_model_parameter_contracts, resolve_model_name
+from src.core.model_resolver import get_base_model_aliases, get_model_parameter_contracts, is_model_retired, resolve_model_name
 from src.core.models import ChatCompletionRequest, GeminiGenerateContentRequest
 
 
@@ -57,7 +57,8 @@ def test_complete_reference_matches_routes_and_models_without_runtime_secrets(mo
         assert ("MOUNT", "/tmp") in documented
         assert {model["id"] for model in reference["models"]} == set(MODEL_CONFIG)
         assert {alias["id"] for alias in reference["aliases"]} == set(get_base_model_aliases())
-        assert sum(model["listed"] for model in reference["models"]) == sum(c.get("listed", True) for c in MODEL_CONFIG.values())
+        retired = sum(is_model_retired(config) for config in MODEL_CONFIG.values() if config.get("listed", True))
+        assert sum(model["listed"] for model in reference["models"]) == sum(c.get("listed", True) for c in MODEL_CONFIG.values()) - retired
         r2v = next(model for model in reference["models"] if model["id"] == "veo-3.1-fast-r2v-8s-landscape")
         assert r2v["min_images"] == 1
         assert r2v["locally_validated_min_images"] == 0
@@ -109,7 +110,8 @@ def test_documented_recipes_use_supported_models_and_valid_payloads():
                     demonstrated_modes.add(config["mode"])
             elif isinstance(payload, dict) and "contents" in payload:
                 GeminiGenerateContentRequest.model_validate(payload)
-        assert demonstrated_video_models == {"veo-3.1-fast", "veo-3.1-lite", "veo-3.1-quality", "omni-1.1-flash", "omni-1.2-flash"}
+        # Every demonstrated model is offered today (the retired Veo Fast/Quality and Omni 1.1 are not shown).
+        assert demonstrated_video_models == {"veo-3.1-lite", "omni-1.2-flash"}
         assert demonstrated_modes == {"t2v", "i2v", "r2v", "auto", "extend", "edit"}
         assert 'extra_body={"generationConfig": {"videoConfig":' in guide
         for block in re.findall(r"```python\n(.*?)\n```", guide, re.S):

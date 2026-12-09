@@ -9,6 +9,9 @@ from src.core import model_resolver
 from src.core.models import ChatCompletionRequest, GeminiGenerateContentRequest
 from src.services.generation_handler import MODEL_CONFIG
 
+# These cases exercise the Veo 3.1 Fast/Quality and Omni 1.1 families, which Flow retired on 2026-12-05.
+pytestmark = pytest.mark.usefixtures("before_flow_retirement")
+
 
 def _openai(model, video_config=None, **extra):
     payload = {
@@ -219,3 +222,21 @@ def test_empty_other_media_options_keep_default_behavior(model, empty_config, ex
 def test_empty_wrapped_generation_config_keeps_public_video_defaults(generation_config):
     request = _openai("omni-1.2-flash", extra_body={"generationConfig": generation_config})
     assert model_resolver.resolve_model_name(request.model, request, MODEL_CONFIG) == "omni-1.2-flash-8s-landscape"
+
+
+def test_from_2026_12_05_the_retired_families_are_not_offered(monkeypatch):
+    from datetime import date
+
+    from src.api import routes
+    from src.core.model_resolver import get_model_parameter_contracts
+
+    pinned = model_resolver.is_model_retired
+    after = lambda config, today=None: pinned(config, today or date(2026, 12, 5))  # noqa: E731
+    monkeypatch.setattr(model_resolver, "is_model_retired", after)
+    monkeypatch.setattr(routes, "is_model_retired", after)
+    families = {item["id"] for item in get_model_parameter_contracts(MODEL_CONFIG)}
+    assert families == {"gemini-3.0-pro-image", "gemini-3.1-flash-image", "gemini-3.1-flash-lite-image",
+                        "veo-3.1-lite", "veo-3.1-lite-lower-priority", "omni-1.2-flash"}
+    listed = {item["id"] for item in routes._get_openai_model_catalog()}
+    assert not any(model.startswith(("veo-3.1-fast", "veo-3.1-quality", "omni-1.1-flash")) for model in listed)
+    assert "veo-3.1-lite-4s-landscape" in listed and "omni-1.2-flash" in listed

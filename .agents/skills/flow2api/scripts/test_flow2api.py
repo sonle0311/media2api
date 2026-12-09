@@ -51,9 +51,9 @@ class Fake(BaseHTTPRequestHandler):
             return self._send(401, {"detail": "Invalid API key"})
         if path == "/v1/models":
             return self._send(200, {"data": [{"id": "gemini-3.1-flash-image-landscape", "description": "x"}, {"id": "omni-1.2-flash-360p-3s-landscape", "description": "x"},
-                                             {"id": "veo-3.1-fast-8s-landscape", "description": "Veo (retires 2026-12-05)"}]})
+                                             {"id": "veo-3.1-lite-8s-landscape", "description": "Veo (retires 2027-01-31)"}]})
         if path == "/v1/models/aliases":
-            return self._send(200, {"data": [{"id": "omni-1.2-flash", "description": "alias"}, {"id": "veo-3.1-fast", "description": "Veo alias (retires 2026-12-05)"}]})
+            return self._send(200, {"data": [{"id": "omni-1.2-flash", "description": "alias"}, {"id": "veo-3.1-lite", "description": "Veo alias (retires 2027-01-31)"}]})
         if path == "/v1/jobs":
             return self._send(404, {"detail": "Not Found"}) if Fake.scenario == "legacy" else self._send(200, {"object": "list", "data": []})
         if path.startswith("/v1/jobs/"):
@@ -168,21 +168,25 @@ class ValidationTests(Base):
         self.v("omni-1.2-flash", None, "16:9", 8, 10, None)
         with self.assertRaises(F.Flow2APIError):
             self.v("omni-1.2-flash", None, "16:9", 8, 11, None)
-        with self.assertRaises(F.Flow2APIError):
-            self.v("omni-1.1-flash", None, "16:9", 8, 8, None)   # Omni 1.1 allows 7
+
+    def test_models_flow_retired_on_2026_12_05_are_refused_before_anything_is_sent(self):
+        for model in ("omni-1.1-flash", "veo-3.1-fast", "veo-3.1-quality"):
+            with self.assertRaises(F.Flow2APIError) as c:
+                self.v(model, None, None, None, 0, None)
+            self.assertIn("Unknown video model", str(c.exception)); self.assertIn("veo-3.1-lite", str(c.exception))
 
     def test_veo_modes_need_the_right_images_and_never_guess(self):
-        self.assertEqual(self.v("veo-3.1-fast", None, None, None, 0, None)["mode"], "t2v")
+        self.assertEqual(self.v("veo-3.1-lite", None, None, None, 0, None)["mode"], "t2v")
         with self.assertRaises(F.Flow2APIError) as c:
-            self.v("veo-3.1-fast", None, None, None, 1, None)   # i2v or r2v? asking costs nothing, guessing does
+            self.v("veo-3.1-lite", None, None, None, 1, None)   # i2v or r2v? asking costs nothing, guessing does
         self.assertIn("--mode i2v", str(c.exception))
-        self.assertEqual(self.v("veo-3.1-fast", "i2v", None, None, 1, None)["cfg"]["durationSeconds"], 4)
+        self.assertEqual(self.v("veo-3.1-lite", "i2v", None, None, 1, None)["cfg"]["durationSeconds"], 4)
         with self.assertRaises(F.Flow2APIError):
-            self.v("veo-3.1-fast", "i2v", None, None, 0, None)
+            self.v("veo-3.1-lite", "i2v", None, None, 0, None)
         with self.assertRaises(F.Flow2APIError):
-            self.v("veo-3.1-quality", "r2v", None, None, 1, None)   # quality has no r2v
+            self.v("veo-3.1-lite", "r2v", None, 6, 1, None)         # r2v is 8 s only
         with self.assertRaises(F.Flow2APIError):
-            self.v("veo-3.1-fast", "r2v", None, 6, 1, None)         # r2v is 8 s only
+            self.v("veo-3.1-lite", "r2v", None, None, 4, None)      # r2v takes at most 3 images
 
     def test_extend_and_edit_need_a_source_video(self):
         self.assertEqual(self.v("omni-1.2-flash", "extend", "9:16", 5, 0, "MID.1")["cfg"]["mode"], "extend")
@@ -506,9 +510,9 @@ class WireTests(Base):
     def test_preflight_warns_about_retiring_and_invisible_models(self):
         msgs = []
         listing = F.fetch_listing(self.root, KEY)
+        F.preflight("veo-3.1-lite", listing, msgs.append)
         F.preflight("veo-3.1-fast", listing, msgs.append)
-        F.preflight("omni-1.1-flash", listing, msgs.append)
-        self.assertTrue(any("2026-12-05" in m for m in msgs)); self.assertTrue(any("không có trong danh sách" in m for m in msgs))
+        self.assertTrue(any("2027-01-31" in m for m in msgs)); self.assertTrue(any("không có trong danh sách" in m for m in msgs))
 
     def test_check_reports_models_and_job_api(self):
         out = io.StringIO()
@@ -519,7 +523,7 @@ class WireTests(Base):
         finally:
             del os.environ["FLOW2API_BASE_URL"], os.environ["FLOW2API_API_KEY"]
         text = out.getvalue()
-        self.assertIn("omni-1.2-flash", text); self.assertIn("2026-12-05", text); self.assertIn("job API", text); self.assertNotIn(KEY, text)
+        self.assertIn("omni-1.2-flash", text); self.assertIn("2027-01-31", text); self.assertIn("job API", text); self.assertNotIn(KEY, text)
 
     def check_text(self, root, key):
         out = io.StringIO()

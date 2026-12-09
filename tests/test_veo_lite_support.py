@@ -3,6 +3,7 @@ import unittest
 from io import BytesIO
 from unittest.mock import AsyncMock, patch
 
+import pytest
 from PIL import Image
 
 from src.api.routes import _get_openai_model_catalog, _normalize_openai_request
@@ -20,6 +21,7 @@ def _make_image_bytes(size: tuple[int, int], color: str = "white") -> bytes:
     return buffer.getvalue()
 
 
+@pytest.mark.usefixtures("before_flow_retirement")
 class VeoLiteModelResolverTests(unittest.TestCase):
     def test_public_catalog_exposes_current_flow_families(self):
         listed = {item["id"] for item in _get_openai_model_catalog()}

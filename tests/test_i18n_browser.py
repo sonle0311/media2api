@@ -882,8 +882,8 @@ def test_integration_parameter_preview_uses_simple_models_and_registered_choices
     assert resolve_model_name("omni-1.2-flash", request, MODEL_CONFIG) == "omni-1.2-flash-6s-portrait"
     assert page.locator("#integrationRequestEndpoint").inner_text().endswith("/omni-1.2-flash:generateContent")
 
-    page.locator("#integrationModel").select_option("veo-3.1-quality")
-    assert set(page.locator("#integrationMode option").all_text_contents()) == {"t2v", "i2v"}
+    page.locator("#integrationModel").select_option("veo-3.1-lite")
+    assert set(page.locator("#integrationMode option").all_text_contents()) == {"t2v", "i2v", "r2v"}
     page.locator("#integrationMode").select_option("i2v")
     assert page.locator("#integrationDuration").input_value() == "4"
     assert "fileData" in json.dumps(preview())
@@ -1023,8 +1023,8 @@ def test_authenticated_model_catalog_shows_all_current_image_and_video_models(br
         rendered = page.locator(".model-item[data-model]").evaluate_all("items => items.map(item => item.dataset.model)")
         assert set(rendered) == expected
         assert len(rendered) == len(expected)
-    page.locator('.model-item[data-model="veo-3.1-fast-4s-landscape"]').click()
-    assert page.evaluate("STATE.selectedModel") == "veo-3.1-fast-4s-landscape"
+    page.locator('.model-item[data-model="veo-3.1-lite-4s-landscape"]').click()
+    assert page.evaluate("STATE.selectedModel") == "veo-3.1-lite-4s-landscape"
     assert page.evaluate("STATE.modelConfig.type") == "video"
     assert "omni-1.2-flash" in expected
     assert "omni-1.2-flash-15s-portrait" in expected

@@ -12,6 +12,7 @@ from .model_resolver import (
     MODEL_SUPPORTED_ASPECTS,
     MODEL_SUPPORTED_SIZES,
     get_base_model_aliases,
+    is_model_retired,
     get_model_parameter_contracts,
 )
 from ..services.generation_handler import MODEL_CONFIG
@@ -76,7 +77,8 @@ def build_integration_reference(app):
             upsample = upsample.get("resolution")
         models.append({
             "id": model_id,
-            "listed": bool(config.get("listed", True)),
+            # A retired model stays in the registry but is no longer offered (GET /v1/models omits it).
+            "listed": bool(config.get("listed", True)) and not is_model_retired(config),
             "display_name": config.get("display_name", ""),
             "type": config["type"],
             "video_type": config.get("video_type"),

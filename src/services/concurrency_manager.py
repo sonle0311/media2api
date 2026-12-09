@@ -1,23 +1,49 @@
 """Concurrency manager for token-based rate limiting"""
 
 import asyncio
+import random
 import time
-from typing import Dict, Optional
+from typing import Callable, Dict, Optional, Tuple
 from ..core.logger import debug_logger
 
 
 class ConcurrencyManager:
     """Manages concurrent request limits for each token"""
 
-    def __init__(self):
-        """Initialize concurrency manager"""
+    def __init__(
+        self,
+        image_cooldown_seconds: Tuple[float, float] = (0.0, 0.0),
+        clock: Callable[[], float] = time.monotonic,
+        uniform: Callable[[float, float], float] = random.uniform,
+    ):
+        """Initialize concurrency manager.
+
+        ``image_cooldown_seconds`` is the (min, max) pause an account takes after each image it finishes
+        (successful or not) before it may start the next one; the pause is drawn at random from that range.
+        (0, 0) turns the pause off.
+        """
         # token_id -> max concurrency limit (only stores >0 values, missing means unlimited)
         self._image_limits: Dict[int, int] = {}
         self._video_limits: Dict[int, int] = {}
         # token_id -> current in-flight requests
         self._image_inflight: Dict[int, int] = {}
         self._video_inflight: Dict[int, int] = {}
+        low = max(0.0, float(image_cooldown_seconds[0]))
+        self._image_cooldown = (low, max(low, float(image_cooldown_seconds[1])))
+        self._clock = clock
+        self._uniform = uniform
+        # token_id -> monotonic time before which the account starts no new image
+        self._image_ready_at: Dict[int, float] = {}
         self._lock = asyncio.Lock()  # Protect concurrent access
+
+    def _image_cooling_down(self, token_id: int) -> bool:
+        """Caller holds the lock."""
+        return self._image_ready_at.get(token_id, 0.0) > self._clock()
+
+    async def image_cooldown_remaining(self, token_id: int) -> float:
+        """Seconds until the account may start another image (0 when it may now)."""
+        async with self._lock:
+            return max(0.0, self._image_ready_at.get(token_id, 0.0) - self._clock())
 
     async def initialize(self, tokens: list):
         """
@@ -32,6 +58,7 @@ class ConcurrencyManager:
 
             # 初始化时重置 in-flight，避免重启后带入脏状态
             self._image_inflight.clear()
+            self._image_ready_at.clear()
             self._video_inflight.clear()
 
             for token in tokens:
@@ -58,6 +85,8 @@ class ConcurrencyManager:
             True if token has available image concurrency, False if concurrency is 0
         """
         async with self._lock:
+            if self._image_cooling_down(token_id):
+                return False
             limit = self._image_limits.get(token_id)
             # Missing limit means unlimited (-1)
             if limit is None:
@@ -108,6 +137,8 @@ class ConcurrencyManager:
             True if acquired, False if not available
         """
         async with self._lock:
+            if self._image_cooling_down(token_id):
+                return False
             limit = self._image_limits.get(token_id)
             inflight = self._image_inflight.get(token_id, 0)
 
@@ -211,6 +242,11 @@ class ConcurrencyManager:
 
             new_inflight = inflight - 1
             self._image_inflight[token_id] = new_inflight
+            low, high = self._image_cooldown
+            if high > 0:
+                # one image finished: this account rests a random while before it starts the next
+                ready_at = self._clock() + self._uniform(low, high)
+                self._image_ready_at[token_id] = max(self._image_ready_at.get(token_id, 0.0), ready_at)
             limit = self._image_limits.get(token_id)
             if limit is None:
                 debug_logger.log_info(
@@ -329,5 +365,6 @@ class ConcurrencyManager:
             self._image_limits.pop(token_id, None)
             self._video_limits.pop(token_id, None)
             self._image_inflight.pop(token_id, None)
+            self._image_ready_at.pop(token_id, None)
             self._video_inflight.pop(token_id, None)
             debug_logger.log_info(f"Token {token_id} concurrency state removed")

@@ -266,6 +266,17 @@ class Config:
             return 50
 
     @property
+    def flow_image_cooldown_seconds(self) -> tuple:
+        """(min, max) seconds an account rests after finishing an image before it starts the next; (0, 0) turns it off."""
+        flow = self._config.get("flow", {})
+        try:
+            low = max(0.0, min(600.0, float(flow.get("image_cooldown_min_seconds", 5))))
+            high = max(low, min(600.0, float(flow.get("image_cooldown_max_seconds", 10))))
+        except Exception:
+            return (5.0, 10.0)
+        return (low, high)
+
+    @property
     def poll_interval(self) -> float:
         return self._config["flow"]["poll_interval"]
 

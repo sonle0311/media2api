@@ -312,7 +312,7 @@ client_keys = ClientKeyService(db)
 job_manager = JobManager(db)
 set_client_key_service(client_keys)
 client_keys.known_models = lambda: get_known_model_names(MODEL_CONFIG) | provider_chat.registry.known_models()
-concurrency_manager = ConcurrencyManager()
+concurrency_manager = ConcurrencyManager(image_cooldown_seconds=config.flow_image_cooldown_seconds)
 load_balancer = LoadBalancer(token_manager, concurrency_manager)
 generation_handler = GenerationHandler(
     flow_client,

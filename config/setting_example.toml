@@ -20,6 +20,9 @@ image_slot_wait_timeout = 120
 image_launch_soft_limit = 20
 image_launch_wait_timeout = 480
 image_launch_stagger_ms = 0
+# Seconds an account rests after finishing an image, drawn at random from [min, max], before it is given the next one (0 and 0 turn it off)
+image_cooldown_min_seconds = 5
+image_cooldown_max_seconds = 10
 video_slot_wait_timeout = 120
 video_launch_soft_limit = 20
 video_launch_wait_timeout = 480

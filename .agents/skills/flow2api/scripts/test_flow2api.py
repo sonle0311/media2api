@@ -47,6 +47,8 @@ class Fake(BaseHTTPRequestHandler):
         path = self.path.split("?")[0]
         if path.startswith("/files/"):
             return self._send(200, raw=MP4 if path.endswith(".mp4") else PNG, ctype="application/octet-stream")
+        if path in ("/v1/models", "/v1/models/aliases") and self.headers.get("Authorization") != "Bearer " + KEY:
+            return self._send(401, {"detail": "Invalid API key"})
         if path == "/v1/models":
             return self._send(200, {"data": [{"id": "gemini-3.1-flash-image-landscape", "description": "x"}, {"id": "omni-1.2-flash-360p-3s-landscape", "description": "x"},
                                              {"id": "veo-3.1-fast-8s-landscape", "description": "Veo (retires 2026-12-05)"}]})
@@ -518,6 +520,28 @@ class WireTests(Base):
             del os.environ["FLOW2API_BASE_URL"], os.environ["FLOW2API_API_KEY"]
         text = out.getvalue()
         self.assertIn("omni-1.2-flash", text); self.assertIn("2026-12-05", text); self.assertIn("job API", text); self.assertNotIn(KEY, text)
+
+    def check_text(self, root, key):
+        out = io.StringIO()
+        os.environ["FLOW2API_BASE_URL"], os.environ["FLOW2API_API_KEY"] = root, key
+        try:
+            with contextlib.redirect_stdout(out):
+                code = F.main(["check"])
+        finally:
+            del os.environ["FLOW2API_BASE_URL"], os.environ["FLOW2API_API_KEY"]
+        return code, out.getvalue()
+
+    def test_check_names_why_the_listing_could_not_be_read(self):
+        # A refused key must not read as "server off"; an unreachable address must not read as "bad key".
+        code, text = self.check_text(self.root, "wrong" + KEY)
+        self.assertEqual(code, 1)
+        self.assertIn("401", text); self.assertIn("Server đang chạy", text); self.assertNotIn("wrong" + KEY, text)
+        import socket
+        with socket.socket() as s:
+            s.bind(("127.0.0.1", 0)); free = s.getsockname()[1]
+        code, text = self.check_text("http://127.0.0.1:%d" % free, KEY)
+        self.assertEqual(code, 1)
+        self.assertIn("không nối được", text); self.assertIn("sandbox", text); self.assertIn("/health", text); self.assertNotIn("Server đang chạy", text)
 
     def test_errors_do_not_leak_the_key(self):
         for scenario in ("422",):

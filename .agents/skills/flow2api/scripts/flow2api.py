@@ -553,17 +553,35 @@ def generate(kind, body, out_dir, name, root, key, quiet=False, transport="auto"
 
 
 # ---------------- listing / preflight ----------------
-def fetch_listing(root, key):
-    """{id: description} for every model this key can see (concrete ids and families); {} when the server cannot be asked."""
+def fetch_listing(root, key, errors=None):
+    """{id: description} for every model this key can see (concrete ids and families); {} when the server cannot be asked.
+    Pass a list as `errors` to receive the Flow2APIError that stopped the read."""
     out = {}
     for path in ("/v1/models", "/v1/models/aliases"):
         try:
             _, _, j = http_json(root, key, "GET", path, timeout=20)
-        except Flow2APIError:
+        except Flow2APIError as e:
+            if errors is not None:
+                errors.append(e)
             return {}
         for m in (j or {}).get("data", []):
             out[m.get("id")] = m.get("description") or ""
     return out
+
+
+def listing_failure(root, error):
+    """One line that names why /v1/models could not be read, so nobody has to guess 'the server is off'."""
+    if error is None:
+        return "không rõ nguyên nhân"
+    if error.code == "network":
+        return ("không nối được tới %s (%s). Server có thể đang tắt, nhưng cũng có thể là cổng/địa chỉ khác, hoặc môi trường "
+                "chạy lệnh này (sandbox, container) không với tới được localhost của máy chạy server; thử `curl %s/health` "
+                "ngay trong môi trường đó." % (root, str(error).replace("lỗi kết nối: ", ""), root))
+    if error.status in (401, 403):
+        return "server trả HTTP %s: key bị từ chối hoặc không được phép. Server đang chạy; kiểm tra FLOW2API_API_KEY." % error.status
+    if error.status == 404:
+        return "server trả 404 tại %s/v1/models: FLOW2API_BASE_URL có thể thừa /v1 hoặc trỏ tới dịch vụ khác." % root
+    return "%s" % error
 
 
 def preflight(model, listing, log):
@@ -584,9 +602,10 @@ def cmd_check(a):
     print("root:", root, "| key:", "đã đặt" if key else "CHƯA ĐẶT")
     if not key:
         print("Đặt FLOW2API_API_KEY trong môi trường hoặc %s rồi chạy lại." % CONF_FILE); return 2
-    listing = fetch_listing(root, key)
+    errors = []
+    listing = fetch_listing(root, key, errors)
     if not listing:
-        print("Không đọc được /v1/models: kiểm tra FLOW2API_BASE_URL, key và server."); return 1
+        print("Không đọc được /v1/models: " + listing_failure(root, errors[0] if errors else None)); return 1
     contract = load_contract()
     print("model thấy được: %d id" % len(listing))
     for fam, c in contract.items():

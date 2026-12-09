@@ -475,7 +475,7 @@ class WireTests(Base):
         self.assertNotIn("Flow đang chặn", text)
 
     def test_the_defaults_are_gentler_than_before(self):
-        self.assertEqual((4, 3), (F.DEFAULT_PARALLEL, F.MAX_PAR["video"]))
+        self.assertEqual((3, 3), (F.DEFAULT_PARALLEL, F.MAX_PAR["video"]))
 
     def test_every_result_is_logged_next_to_the_jobs_file(self):
         code, _, path = self.batch(self.named("log", 2))

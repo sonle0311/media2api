@@ -76,13 +76,13 @@ Mỗi lệnh `image`/`video` đơn chờ xong rồi mới trả về, nên gọi
 {"kind":"image","prompt":"scene 01 ...","ref":["nhanvat.png"],"model":"gemini-3.1-flash-image","aspect":"16:9","size":"2K","out":"out","name":"scene-01"}
 {"kind":"video","prompt":"...","mode":"i2v","ref":["dau.png","cuoi.png"],"duration":5,"out":"out","name":"clip-01"}
 python3 $S batch jobs.jsonl --dry-run   # kiểm tra toàn bộ, đếm job sẽ chạy / đã có, chưa gửi gì
-python3 $S batch jobs.jsonl             # mặc định 4 cùng lúc (--parallel N, tối đa 9; video tối đa 3 cùng lúc)
+python3 $S batch jobs.jsonl             # mặc định 3 cùng lúc (--parallel N, tối đa 9; video tối đa 3 cùng lúc)
 ```
 
 - **Chạy nền** (công cụ chạy lệnh nền của agent, hoặc `... > batch.log 2>&1 &`) và báo tiến độ cho người dùng; mỗi job xong in một dòng, kết quả cũng ghi vào `jobs.jsonl.results.jsonl`. Đừng chặn cả phiên chờ và đừng poll dày: xem log mỗi vài phút.
 - **Chạy lại không tốn thêm**: job có `name` đã có file kết quả thì bị bỏ qua. Bị ngắt hay có job lỗi thì chạy lại đúng lệnh cũ; chỉ phần thiếu được gửi. `--force` mới tạo lại tất cả. Job không có `name` sẽ bị tạo lại mỗi lần.
 - **Dừng sớm**: `credit_budget_exceeded`, `model_not_allowed` hoặc 401 làm cả lô dừng gửi tiếp (mọi job còn lại sẽ lỗi y hệt); script in lý do và số job chưa chạy.
-- **Đừng tăng song song để chạy nhanh hơn.** Ngày 30/11/2026, 282 request trong một giờ (chủ yếu video, 6 cùng lúc) làm Flow trả `UNUSUAL_ACTIVITY_TOO_MUCH_TRAFFIC` và ngắt kết nối; tài khoản bị chặn nhiều giờ. Mặc định 4 cùng lúc (video 3) là mức an toàn; credit của mỗi tài khoản cũng có hạn.
+- **Đừng tăng song song để chạy nhanh hơn.** Ngày 30/11/2026, 282 request trong một giờ (chủ yếu video, 6 cùng lúc) làm Flow trả `UNUSUAL_ACTIVITY_TOO_MUCH_TRAFFIC` và ngắt kết nối; tài khoản bị chặn nhiều giờ. Mặc định 3 cùng lúc (video 3) là mức an toàn và khớp giới hạn mặc định của khóa trên server (3 request đồng thời); vượt mức đó server trả HTTP 429 và script phải chờ `Retry-After`, tối đa 4 lần rồi job báo lỗi (chưa tốn credit). Server còn cho mỗi tài khoản nghỉ ngẫu nhiên 5–10 giây sau mỗi ảnh xong, nên một ảnh có thể chờ thêm vài giây trong hàng đợi: đó là bình thường, đừng gửi lại.
 - **Tự tạm dừng khi Flow chặn**: một job lỗi `UNUSUAL_ACTIVITY` / `TOO_MUCH_TRAFFIC` làm cả lô ngừng gửi job mới 60 giây (gấp đôi nếu còn bị chặn, tối đa 300 giây) rồi mới tiếp tục. Thấy dòng "Flow đang chặn…" thì đừng chạy thêm lô khác song song; để lô hiện tại chạy tiếp.
 - Một job video có thể gửi cùng lô với ảnh; video có giới hạn song song riêng (mặc định 3, đổi bằng `FLOW2API_MAX_PARALLEL_VIDEO`).
 

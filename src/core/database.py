@@ -549,6 +549,7 @@ class Database:
                     ("last_st_refresh_result", "TEXT DEFAULT ''"),
                     ("ban_reason", "TEXT"),  # 禁用原因
                     ("banned_at", "TIMESTAMP"),  # 禁用时间
+                    ("plan_owner", "BOOLEAN DEFAULT 0"),  # người trả gói: được dùng model 0 credit
                 ]
 
                 for col_name, col_type in columns_to_add:
@@ -557,6 +558,12 @@ class Database:
                             await db.execute(
                                 f"ALTER TABLE tokens ADD COLUMN {col_name} {col_type}"
                             )
+                            if col_name == "plan_owner":
+                                # Ultra accounts could already be given the zero-credit models; keep that
+                                # until the owner is marked by hand (accounts that fail are skipped per request).
+                                await db.execute(
+                                    "UPDATE tokens SET plan_owner = 1 WHERE user_paygate_tier = 'PAYGATE_TIER_TWO'"
+                                )
                             print(f"  ✓ Added column '{col_name}' to tokens table")
                         except Exception as e:
                             print(f"  ✗ Failed to add column '{col_name}': {e}")
@@ -774,6 +781,7 @@ class Database:
                     video_enabled BOOLEAN DEFAULT 1,
                     image_concurrency INTEGER DEFAULT -1,
                     video_concurrency INTEGER DEFAULT -1,
+                    plan_owner BOOLEAN DEFAULT 0,
                     captcha_proxy_url TEXT,
                     extension_route_key TEXT,
                     protocol_mode TEXT DEFAULT 'session',
@@ -1181,8 +1189,8 @@ class Database:
                                    captcha_proxy_url, extension_route_key,
                                    protocol_mode, google_cookies, login_account, login_password,
                                    proxy_url, auto_refresh_enabled, refresh_interval_minutes,
-                                   last_st_refresh_at, last_st_refresh_result)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                                   last_st_refresh_at, last_st_refresh_result, plan_owner)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
                 (
                     token.st,
@@ -1211,6 +1219,7 @@ class Database:
                     token.refresh_interval_minutes,
                     token.last_st_refresh_at,
                     token.last_st_refresh_result,
+                    token.plan_owner,
                 ),
             )
             await db.commit()

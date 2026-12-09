@@ -16,10 +16,11 @@ from ..core.database import PROMPT_EXCERPT_CHARS
 from ..core.request_context import client_key_id_var, job_id_var
 from ..core.account_tiers import (
     PAYGATE_TIER_NOT_PAID,
+    account_can_use_model,
     get_paygate_tier_label,
     get_required_paygate_tier_for_model,
     normalize_user_paygate_tier,
-    supports_model_for_tier,
+    requires_plan_owner,
 )
 from .file_cache import FileCache
 from .admission_queue import AdmissionQueue, AdmissionRejected
@@ -1963,14 +1964,19 @@ class GenerationHandler:
                 # 4. 确保Project存在
                 debug_logger.log_info(f"[GENERATION] Kiểm tra/tạo Project...")
 
-                if not supports_model_for_tier(model, token.user_paygate_tier):
-                    required_tier = get_required_paygate_tier_for_model(model)
-                    error_msg = (
-                        "当前模型需要 "
-                        + get_paygate_tier_label(required_tier)
-                        + " 账号: "
-                        + model
-                    )
+                if not account_can_use_model(
+                    model, token.user_paygate_tier, getattr(token, "plan_owner", False)
+                ):
+                    if requires_plan_owner(model) and not getattr(token, "plan_owner", False):
+                        error_msg = "当前模型只能由付费主号运行: " + model
+                    else:
+                        required_tier = get_required_paygate_tier_for_model(model)
+                        error_msg = (
+                            "当前模型需要 "
+                            + get_paygate_tier_label(required_tier)
+                            + " 账号: "
+                            + model
+                        )
                     debug_logger.log_error(f"[GENERATION] {error_msg}")
                     record_generation_result(
                         generation_type, "failed", time.time() - start_time

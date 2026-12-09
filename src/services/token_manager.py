@@ -662,6 +662,7 @@ class TokenManager:
         video_enabled: Optional[bool] = None,
         image_concurrency: Optional[int] = None,
         video_concurrency: Optional[int] = None,
+        plan_owner: Optional[bool] = None,
         captcha_proxy_url: Optional[str] = None,
         extension_route_key: Optional[str] = None,
         protocol_mode: Optional[str] = None,
@@ -705,6 +706,8 @@ class TokenManager:
             update_fields["image_concurrency"] = image_concurrency
         if video_concurrency is not None:
             update_fields["video_concurrency"] = video_concurrency
+        if plan_owner is not None:
+            update_fields["plan_owner"] = bool(plan_owner)
         if captcha_proxy_url is not None:
             update_fields["captcha_proxy_url"] = captcha_proxy_url
         if extension_route_key is not None:

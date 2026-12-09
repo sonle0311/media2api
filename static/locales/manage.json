@@ -1,5 +1,9 @@
 {
   "zh-CN": {
+    "付费主号（可运行 0 积分模型）": "付费主号（可运行 0 积分模型）",
+    "只有付费订阅的主账号（家庭组组长）能运行 Lower Priority 等 0 积分模型，家庭组成员不能。未勾选的账号不会被分配这类请求。": "只有付费订阅的主账号（家庭组组长）能运行 Lower Priority 等 0 积分模型，家庭组成员不能。未勾选的账号不会被分配这类请求。",
+    "主号": "主号",
+    "付费主号：可运行 0 积分模型（Lower Priority）": "付费主号：可运行 0 积分模型（Lower Priority）",
     "管理控制台 - Flow2API": "管理控制台 - Flow2API",
     "GitHub 仓库": "GitHub 仓库",
     "退出": "退出",
@@ -635,6 +639,10 @@
     "在远程桌面中完成 Google 登录，然后关闭该账号的 Chrome 窗口以同步。": "在远程桌面中完成 Google 登录，然后关闭该账号的 Chrome 窗口以同步。"
   },
   "en": {
+    "付费主号（可运行 0 积分模型）": "Plan owner (can run zero-credit models)",
+    "只有付费订阅的主账号（家庭组组长）能运行 Lower Priority 等 0 积分模型，家庭组成员不能。未勾选的账号不会被分配这类请求。": "Only the account that pays for the plan (the family group's owner) can run zero-credit models such as Lower Priority; family members cannot. Accounts left unticked are never given these requests.",
+    "主号": "Owner",
+    "付费主号：可运行 0 积分模型（Lower Priority）": "Plan owner: can run zero-credit models (Lower Priority)",
     "管理控制台 - Flow2API": "Admin Console - Flow2API",
     "GitHub 仓库": "GitHub repository",
     "退出": "Sign out",
@@ -1270,6 +1278,10 @@
     "在远程桌面中完成 Google 登录，然后关闭该账号的 Chrome 窗口以同步。": "Complete Google sign-in in the remote desktop, then close this account’s Chrome windows to synchronize."
   },
   "vi": {
+    "付费主号（可运行 0 积分模型）": "Chủ gói (được chạy model 0 credit)",
+    "只有付费订阅的主账号（家庭组组长）能运行 Lower Priority 等 0 积分模型，家庭组成员不能。未勾选的账号不会被分配这类请求。": "Chỉ tài khoản trả tiền cho gói (chủ nhóm gia đình) mới chạy được model 0 credit như Lower Priority; thành viên nhóm thì không. Tài khoản không đánh dấu sẽ không bao giờ được giao các request này.",
+    "主号": "Chủ gói",
+    "付费主号：可运行 0 积分模型（Lower Priority）": "Chủ gói: chạy được model 0 credit (Lower Priority)",
     "管理控制台 - Flow2API": "Bảng quản trị - Flow2API",
     "GitHub 仓库": "Kho mã GitHub",
     "退出": "Đăng xuất",

@@ -252,7 +252,7 @@ Hiện tại `/v1/models` và `/models` của Gemini chỉ công bố các dòng
 |---|---|---|
 | `veo-3.1-lite` / `veo-3.1-fast` / `veo-3.1-quality` / `omni-1.2-flash` | Model mặc định hiện tại | Tạo video ngang 8 giây từ văn bản |
 | `veo-3.1-lite-{4,6,8}s-{landscape,portrait}` | Veo 3.1 - Lite | Tạo video từ văn bản |
-| `veo-3.1-lite-lower-priority[-i2v|-r2v]-{4,6,8}s-{landscape,portrait}` | Veo 3.1 - Lite [Lower Priority] (`*_low_priority`, bảng model của Flow không có giá credit; đo thực tế 4 lần tạo số dư không đổi, mất 49–149 giây) | Video từ văn bản / từ ảnh / từ ảnh tham chiếu |
+| `veo-3.1-lite-lower-priority[-i2v|-r2v]-{4,6,8}s-{landscape,portrait}` | Veo 3.1 - Lite [Lower Priority] (`*_low_priority`, bảng model của Flow không có giá credit; đo thực tế 4 lần tạo số dư không đổi, mất 49–149 giây). Chỉ tài khoản chủ gói (người trả gói Ultra) chạy được: gateway chỉ giao cho tài khoản được đánh dấu "Chủ gói" ở Token → Chi tiết | Video từ văn bản / từ ảnh / từ ảnh tham chiếu |
 | `veo-3.1-fast-{4,6,8}s-{landscape,portrait}` | Veo 3.1 - Fast | Tạo video từ văn bản |
 | `veo-3.1-quality-{4,6,8}s-{landscape,portrait}` | Veo 3.1 - Quality | Tạo video từ văn bản |
 | `omni-1.2-flash-{3..15}s-{landscape,portrait}` | Omni 1.2 Flash (`macaron_cookie`) | Video từ văn bản / từ ảnh tham chiếu |

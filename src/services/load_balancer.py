@@ -7,10 +7,11 @@ from typing import Optional, Dict, Iterable
 from ..core.models import Token
 from ..core.config import config
 from ..core.account_tiers import (
+    account_can_use_model,
     get_paygate_tier_label,
     get_required_paygate_tier_for_model,
     normalize_user_paygate_tier,
-    supports_model_for_tier,
+    requires_plan_owner,
 )
 from .concurrency_manager import ConcurrencyManager
 from ..core.logger import debug_logger
@@ -318,10 +319,14 @@ class LoadBalancer:
                 filtered_reasons[token.id] = "đã thất bại trong yêu cầu này"
                 continue
             normalized_tier = normalize_user_paygate_tier(token.user_paygate_tier)
-            if model and not supports_model_for_tier(model, normalized_tier):
-                filtered_reasons[token.id] = (
-                    "Hạng tài khoản không đủ, cần " + get_paygate_tier_label(required_tier)
-                )
+            plan_owner = getattr(token, "plan_owner", False)
+            if model and not account_can_use_model(model, normalized_tier, plan_owner):
+                if requires_plan_owner(model) and not plan_owner:
+                    filtered_reasons[token.id] = "chỉ tài khoản chủ gói mới chạy được model 0 credit"
+                else:
+                    filtered_reasons[token.id] = (
+                        "Hạng tài khoản không đủ, cần " + get_paygate_tier_label(required_tier)
+                    )
                 continue
             if for_image_generation:
                 if not token.image_enabled:
@@ -502,11 +507,13 @@ class LoadBalancer:
         supported_tokens = []
         for token in active_tokens:
             normalized_tier = normalize_user_paygate_tier(token.user_paygate_tier)
-            if model and not supports_model_for_tier(model, normalized_tier):
+            if model and not account_can_use_model(model, normalized_tier, getattr(token, "plan_owner", False)):
                 continue
             supported_tokens.append(token)
 
         if model and not supported_tokens:
+            if requires_plan_owner(model):
+                return f"当前模型只能由付费主号运行，但没有标记为主号的可用账号: {model}"
             tier_label = get_paygate_tier_label(required_tier)
             return f"当前模型需要 {tier_label} 账号，但没有可用的 {tier_label} 账号: {model}"
 
@@ -542,8 +549,8 @@ class LoadBalancer:
             return False
         capable = []
         for token in await self.token_manager.get_active_tokens():
-            if model and not supports_model_for_tier(
-                model, normalize_user_paygate_tier(token.user_paygate_tier)
+            if model and not account_can_use_model(
+                model, normalize_user_paygate_tier(token.user_paygate_tier), getattr(token, "plan_owner", False)
             ):
                 continue
             if for_image_generation and not token.image_enabled:

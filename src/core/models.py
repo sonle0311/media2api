@@ -40,6 +40,9 @@ class Token(BaseModel):
     image_concurrency: int = -1  # -1表示无限制
     video_concurrency: int = -1  # -1表示无限制
 
+    # Người trả gói (chủ nhóm gia đình): chỉ tài khoản này được giao model 0 credit (Lower Priority)
+    plan_owner: bool = False
+
     # 打码代理（token 级，可覆盖全局浏览器打码代理）
     captcha_proxy_url: Optional[str] = None
     extension_route_key: Optional[str] = None

@@ -783,6 +783,7 @@ class UpdateTokenRequest(BaseModel):
     video_enabled: Optional[bool] = None
     image_concurrency: Optional[int] = None
     video_concurrency: Optional[int] = None
+    plan_owner: Optional[bool] = None  # người trả gói: được giao model 0 credit
     protocol_mode: Optional[Literal["protocol"]] = None
     google_cookies: Optional[str] = Field(default=None, max_length=524288)
     login_account: Optional[str] = None
@@ -1235,6 +1236,7 @@ async def get_tokens(token: str = Depends(verify_admin_token)):
         "video_enabled": bool(row.get("video_enabled")),
         "image_concurrency": row.get("image_concurrency"),
         "video_concurrency": row.get("video_concurrency"),
+        "plan_owner": bool(row.get("plan_owner")),
         "image_count": row.get("image_count", 0),
         "video_count": row.get("video_count", 0),
         "error_count": row.get("error_count", 0),
@@ -1359,6 +1361,7 @@ async def update_token(
             video_enabled=request.video_enabled,
             image_concurrency=request.image_concurrency,
             video_concurrency=request.video_concurrency,
+            plan_owner=request.plan_owner,
             protocol_mode=request.protocol_mode,
             google_cookies=request.google_cookies,
             login_account=request.login_account,

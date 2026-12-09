@@ -1,5 +1,7 @@
 {
   "zh-CN": {
+    "当前模型只能由付费主号运行，但没有标记为主号的可用账号: {0}": "当前模型只能由付费主号运行，但没有标记为主号的可用账号: {0}",
+    "当前模型只能由付费主号运行: {0}": "当前模型只能由付费主号运行: {0}",
     "旧版本的邮箱不匹配报错直接丢弃，不再回显给前端。": "旧版本的邮箱不匹配报错直接丢弃，不再回显给前端。",
     "从响应体里提取用户可读的错误摘要。": "从响应体里提取用户可读的错误摘要。",
     "根据 UA 补全常见的 sec-ch-* 头。": "根据 UA 补全常见的 sec-ch-* 头。",
@@ -286,6 +288,8 @@
     "无该模型权限": "无该模型权限"
   },
   "en": {
+    "当前模型只能由付费主号运行，但没有标记为主号的可用账号: {0}": "This model can only run on the plan-owner account, but no available account is marked as plan owner: {0}",
+    "当前模型只能由付费主号运行: {0}": "This model can only run on the plan-owner account: {0}",
     "旧版本的邮箱不匹配报错直接丢弃，不再回显给前端。": "Discard legacy email-mismatch errors instead of returning them to the frontend.",
     "从响应体里提取用户可读的错误摘要。": "Extract a user-readable error summary from the response body.",
     "根据 UA 补全常见的 sec-ch-* 头。": "Populate common sec-ch-* headers based on the user agent.",
@@ -572,6 +576,8 @@
     "无该模型权限": "no access to this model"
   },
   "vi": {
+    "当前模型只能由付费主号运行，但没有标记为主号的可用账号: {0}": "Model này chỉ chạy được trên tài khoản chủ gói, nhưng không có tài khoản khả dụng nào được đánh dấu là chủ gói: {0}",
+    "当前模型只能由付费主号运行: {0}": "Model này chỉ chạy được trên tài khoản chủ gói: {0}",
     "旧版本的邮箱不匹配报错直接丢弃，不再回显给前端。": "Bỏ qua các lỗi không khớp email từ phiên bản cũ, không trả lại cho giao diện.",
     "从响应体里提取用户可读的错误摘要。": "Trích xuất bản tóm tắt lỗi dễ hiểu từ nội dung phản hồi.",
     "根据 UA 补全常见的 sec-ch-* 头。": "Bổ sung các header sec-ch-* phổ biến dựa trên UA.",

@@ -93,3 +93,22 @@ def supports_model_for_tier(
     return get_paygate_tier_rank(user_paygate_tier) >= get_paygate_tier_rank(
         required_tier
     )
+
+
+def requires_plan_owner(model_name: Optional[str]) -> bool:
+    """True for the zero-credit "Lower Priority" models.
+
+    Flow lets only the account that pays for the plan run them, not the members of its family group,
+    and the tier alone does not tell the two apart. The owner is marked by hand (tokens.plan_owner).
+    """
+    normalized = (model_name or "").strip().lower()
+    return "lower-priority" in normalized or "low_priority" in normalized
+
+
+def account_can_use_model(
+    model_name: Optional[str], user_paygate_tier: Optional[str], plan_owner: bool
+) -> bool:
+    """Tier and plan-owner rules together: whether this account may be given this model."""
+    if requires_plan_owner(model_name) and not plan_owner:
+        return False
+    return supports_model_for_tier(model_name, user_paygate_tier)

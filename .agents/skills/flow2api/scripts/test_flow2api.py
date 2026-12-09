@@ -47,6 +47,8 @@ class Fake(BaseHTTPRequestHandler):
         path = self.path.split("?")[0]
         if path.startswith("/files/"):
             return self._send(200, raw=MP4 if path.endswith(".mp4") else PNG, ctype="application/octet-stream")
+        if Fake.scenario == "sandbox":   # an intermediary answering in plain text, as a sandbox proxy does
+            return self._send(403, raw=b"Port 8000 not allowed for HTTP", ctype="text/plain")
         if path in ("/v1/models", "/v1/models/aliases") and self.headers.get("Authorization") != "Bearer " + KEY:
             return self._send(401, {"detail": "Invalid API key"})
         if path == "/v1/models":
@@ -546,6 +548,14 @@ class WireTests(Base):
         code, text = self.check_text("http://127.0.0.1:%d" % free, KEY)
         self.assertEqual(code, 1)
         self.assertIn("không nối được", text); self.assertIn("sandbox", text); self.assertIn("/health", text); self.assertNotIn("Server đang chạy", text)
+        # A plain-text 403 from a sandbox proxy is not the gateway refusing the key, and does not prove the server is off.
+        Fake.reset("sandbox")
+        code, text = self.check_text(self.root, KEY)
+        self.assertEqual(code, 1)
+        self.assertIn("không phải JSON của gateway", text); self.assertIn("KHÔNG phải lỗi key", text)
+        self.assertNotIn("Server đang chạy", text); self.assertNotIn(KEY, text)
+        Fake.reset()
+        self.assertEqual(F.api_error(403, '{"detail": "model not allowed"}', None, KEY).code, None)
 
     def test_errors_do_not_leak_the_key(self):
         for scenario in ("422",):

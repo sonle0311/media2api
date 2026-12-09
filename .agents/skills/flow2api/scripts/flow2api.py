@@ -255,6 +255,7 @@ CODE_HINT = {
     "provider_auth_failed": "Server Flow2API chưa có key đúng của cổng muse2api (Cấu hình → Muse); báo người dùng, không thử lại.",
     "provider_unreachable": "Cổng muse2api không chạy hoặc không với tới được; báo người dùng, không thử lại.",
     "no_account_available": "muse.ai không còn tài khoản sẵn sàng (hết phiên đăng nhập hoặc đang nghỉ); báo người dùng đăng nhập lại ở trang Token → Tài khoản muse.ai.",
+    "not_gateway": "Phản hồi này KHÔNG phải của gateway Flow2API (gateway luôn trả JSON): có proxy/sandbox chặn giữa đường, thường do chính sách mạng chỉ cho một số cổng. Không phải lỗi key; báo người dùng chạy lệnh từ môi trường gọi được localhost:8000 hoặc cho phép cổng đó.",
 }
 
 
@@ -264,8 +265,18 @@ def _retryable(status, msg, code=None):
     return status == 429 or bool(RETRY_TEXT.search(msg or ""))
 
 
+
+def _is_json_object(raw):
+    try:
+        return isinstance(json.loads(raw), dict)
+    except Exception:
+        return False
+
+
 def api_error(status, raw, headers, key, after_submit=False):
     msg, code, retry_after = _error_fields(redact(raw, key))
+    if code is None and not _is_json_object(raw):
+        code = "not_gateway"
     try:
         retry_after = float(headers.get("Retry-After") if headers is not None and headers.get("Retry-After") else retry_after)
     except (TypeError, ValueError):
@@ -577,6 +588,10 @@ def listing_failure(root, error):
         return ("không nối được tới %s (%s). Server có thể đang tắt, nhưng cũng có thể là cổng/địa chỉ khác, hoặc môi trường "
                 "chạy lệnh này (sandbox, container) không với tới được localhost của máy chạy server; thử `curl %s/health` "
                 "ngay trong môi trường đó." % (root, str(error).replace("lỗi kết nối: ", ""), root))
+    if error.code == "not_gateway":
+        return ("HTTP %s nhưng nội dung không phải JSON của gateway Flow2API (%s): có proxy/sandbox chặn giữa đường, thường do "
+                "chính sách mạng chỉ cho một số cổng. KHÔNG phải lỗi key và không chứng minh server tắt; chạy lệnh này từ môi "
+                "trường gọi được %s, hoặc cho phép cổng đó." % (error.status, str(error).split(": ", 1)[-1][:120].strip(), root))
     if error.status in (401, 403):
         return "server trả HTTP %s: key bị từ chối hoặc không được phép. Server đang chạy; kiểm tra FLOW2API_API_KEY." % error.status
     if error.status == 404:

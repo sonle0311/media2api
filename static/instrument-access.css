@@ -97,8 +97,8 @@
 .login-stage{--login-gutter:max(clamp(20px,4.4vw,64px),calc((100vw - 1560px) / 2));position:relative;display:grid;grid-template-rows:auto 1fr auto;min-height:100svh;padding:26px var(--login-gutter) 0}
 .login-top{display:flex;align-items:center;justify-content:space-between;gap:16px}
 .login-logo{display:flex;align-items:center;gap:12px;font-size:18px;font-weight:600;letter-spacing:-.01em}
-.login-logo-mark{display:grid;place-items:center;width:38px;height:38px;border-radius:11px;background:linear-gradient(135deg,#6ee7b7,#22c58b);box-shadow:0 0 0 1px rgba(110,231,183,.4),0 10px 28px -8px rgba(52,211,153,.8)}
-.login-logo-mark svg{width:22px;height:22px;fill:none;stroke:#04281b;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.login-logo-mark{display:block;width:38px;height:38px;border-radius:11px;box-shadow:0 0 0 1px rgba(255,255,255,.1),0 10px 28px -10px rgba(0,0,0,.8)}
+.login-logo-mark img{display:block;width:100%;height:100%;border-radius:inherit}
 .login-language{min-width:128px;min-height:44px;padding:8px 12px;border:1px solid #2c3548;border-radius:10px;background:rgba(15,19,28,.7);color:#e8ebf2;font-size:13px;cursor:pointer;backdrop-filter:blur(8px)}
 .login-language:hover{border-color:#3a4560}
 .login-body{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(360px,.7fr);align-items:center;gap:clamp(32px,6vw,110px);padding:clamp(24px,5vh,56px) 0}
@@ -156,6 +156,7 @@
 .login-toast.bg-destructive{background:#7f2d35;color:#ffe3e3}
 .login-foot{display:grid;gap:14px}
 .login-copyright{margin:0;color:#5f6b82;font-size:12px}
+.login-copyright a{color:inherit;text-decoration:underline;text-underline-offset:2px}
 .login-ticker{margin:0 calc(-1 * var(--login-gutter));overflow:hidden;border-top:1px solid rgba(255,255,255,.07);background:rgba(7,10,16,.72);-webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
 .login-ticker-track{display:flex;width:max-content;padding:13px 0;animation:login-ticker 70s linear infinite}
 .login-ticker-track span{padding:0 22px;color:#6b7791;font:500 12px/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:nowrap}

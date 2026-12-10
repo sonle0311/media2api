@@ -55,8 +55,8 @@ body.instrument-app{padding-left:0;font-size:14px;line-height:1.5;background:
 body.instrument-app{padding-left:252px}
 .instrument-rail{position:fixed;inset:0 auto 0 0;width:252px;z-index:40;display:flex;flex-direction:column;align-items:stretch;gap:0;padding:16px 12px 12px;background:linear-gradient(180deg,#0e121b,#0a0d14);border-right:1px solid var(--c-line);overflow-y:auto;scrollbar-width:none}
 .instrument-brand{display:flex;align-items:center;justify-content:flex-start;gap:11px;width:auto;height:40px;margin:0 0 14px;padding:0 8px;border-radius:10px;color:var(--c-text);font-size:17px;font-weight:700;letter-spacing:-.015em;text-decoration:none}
-.instrument-brand-mark{display:grid;place-items:center;width:32px;height:32px;flex:none;border-radius:9px;background:linear-gradient(135deg,#6ee7b7,#22c58b);box-shadow:0 0 0 1px rgba(110,231,183,.35),0 8px 22px -8px rgba(52,211,153,.8)}
-.instrument-brand-mark svg{width:20px;height:20px;fill:none;stroke:#04281b;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.instrument-brand-mark{display:block;width:32px;height:32px;flex:none;border-radius:9px;box-shadow:0 0 0 1px rgba(255,255,255,.1),0 8px 22px -10px rgba(0,0,0,.8)}
+.instrument-brand-mark img{display:block;width:100%;height:100%;border-radius:inherit}
 .instrument-rail-nav{display:flex;flex-direction:column;gap:2px;width:100%}
 .instrument-rail-group{margin:16px 10px 6px;font-size:10.5px;font-weight:600;letter-spacing:.11em;text-transform:uppercase;color:#5d6880}
 .instrument-rail-group:first-child{margin-top:4px}

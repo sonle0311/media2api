@@ -1,6 +1,6 @@
 {
   "en": {
-    "shell.title": "Flow2API Console",
+    "shell.title": "Media2API Console",
     "shell.skip": "Skip to content",
     "shell.navigation": "Main navigation",
     "shell.classic": "Opens the classic page",
@@ -98,7 +98,7 @@
     "shell.menu": "Open or close menu"
   },
   "vi": {
-    "shell.title": "Flow2API Console",
+    "shell.title": "Media2API Console",
     "shell.skip": "Tới nội dung chính",
     "shell.navigation": "Điều hướng chính",
     "shell.classic": "Mở trang giao diện cũ",
@@ -196,7 +196,7 @@
     "shell.menu": "Mở hoặc đóng menu"
   },
   "zh-CN": {
-    "shell.title": "Flow2API 控制台",
+    "shell.title": "Media2API 控制台",
     "shell.skip": "跳到主要内容",
     "shell.navigation": "主导航",
     "shell.classic": "打开旧版页面",

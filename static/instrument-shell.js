@@ -14,7 +14,6 @@
         settings:'<path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="10" cy="18" r="2"/>',
         menu:'<path d="M4 6h16M4 12h16M4 18h16"/>',
         search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
-        brand:'<path d="M6 17V7h12M6 12h8M13 17l5-5-5-5"/>',
         refresh:'<path d="M20 12a8 8 0 1 1-2.4-5.7M20 4v5h-5"/>',
         browser:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/>',
         details:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/>',
@@ -229,10 +228,13 @@
         const rail = el('aside', 'instrument-rail');
         const brand = el('a', 'instrument-brand');
         brand.href = '/console';
-        brand.setAttribute('aria-label', 'Flow2API');
+        brand.setAttribute('aria-label', 'Media2API');
         const mark = el('span', 'instrument-brand-mark');
-        mark.append(svg('brand'));
-        brand.append(mark, el('span', '', 'flow2api'));
+        const logo = el('img');
+        logo.src = '/static/media2api-icon.svg';
+        logo.alt = '';
+        mark.append(logo);
+        brand.append(mark, el('span', '', 'Media2API'));
         const navigation = el('nav', 'instrument-rail-nav');
         rail.append(brand, navigation);
         const nodes = new Map();

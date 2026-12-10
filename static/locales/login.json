@@ -1,6 +1,6 @@
 {
   "zh-CN": {
-    "登录 - Flow2API": "登录 - Flow2API",
+    "登录 - Media2API": "登录 - Media2API",
     "管理员控制台": "管理员控制台",
     "账户": "账户",
     "请输入账户": "请输入账户",
@@ -29,7 +29,7 @@
     "密码已修改，请使用新密码登录": "密码已修改，请使用新密码登录"
   },
   "en": {
-    "登录 - Flow2API": "Sign in - Flow2API",
+    "登录 - Media2API": "Sign in - Media2API",
     "管理员控制台": "Admin Console",
     "账户": "Username",
     "请输入账户": "Enter your username",
@@ -58,7 +58,7 @@
     "密码已修改，请使用新密码登录": "Password changed. Sign in with the new password."
   },
   "vi": {
-    "登录 - Flow2API": "Đăng nhập - Flow2API",
+    "登录 - Media2API": "Đăng nhập - Media2API",
     "管理员控制台": "Bảng điều khiển quản trị",
     "账户": "Tài khoản",
     "请输入账户": "Nhập tài khoản",

@@ -125,7 +125,7 @@ async def lifespan(app: FastAPI):
     """Application lifespan manager"""
     # Startup
     print("=" * 60)
-    print("Flow2API Starting...")
+    print("Media2API Starting...")
     print("=" * 60)
 
     # Get config from setting.toml
@@ -272,7 +272,7 @@ async def lifespan(app: FastAPI):
     yield
 
     # Shutdown
-    print("Flow2API Shutting down...")
+    print("Media2API Shutting down...")
     # Stop file cache cleanup task
     await generation_handler.file_cache.stop_cleanup_task()
     # Stop auto-unban task
@@ -374,7 +374,7 @@ provider_admin.set_store(provider_store)
 
 # Create FastAPI app
 app = FastAPI(
-    title="Flow2API",
+    title="Media2API",
     description="OpenAI-compatible API for Google VideoFX (Veo)",
     version="1.0.0",
     lifespan=lifespan,
@@ -481,6 +481,11 @@ _INSTRUMENT_ASSETS = {
     "instrument-access.css": "text/css",
     "login-scene.js": "application/javascript",
     "instrument-studio.css": "text/css",
+    "media2api-icon.svg": "image/svg+xml",
+    "media2api-mark.svg": "image/svg+xml",
+    "favicon-32.png": "image/png",
+    "favicon-192.png": "image/png",
+    "apple-touch-icon.png": "image/png",
 }
 
 
@@ -554,7 +559,7 @@ async def index():
     if login_file.exists():
         return _static_page_response(login_file)
     return HTMLResponse(
-        content="<h1>Flow2API</h1><p>Frontend not found</p>", status_code=404
+        content="<h1>Media2API</h1><p>Frontend not found</p>", status_code=404
     )
 
 

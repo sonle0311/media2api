@@ -12,7 +12,7 @@
     "shell.description.settings": "连接、安全、验证码、浏览器与 Muse 网关设置，保持清晰可查。",
     "shell.title.logs": "每次请求，都有记录。",
     "shell.description.logs": "检查进度、结果与原始请求，定位需要处理的问题。",
-    "shell.title.integration": "让应用接入 Flow2API。",
+    "shell.title.integration": "让应用接入 Media2API。",
     "shell.description.integration": "将提示词粘贴到编程智能体，让它按项目结构实现集成。",
     "shell.group.workspace": "工作区",
     "shell.group.manage": "管理",
@@ -34,7 +34,7 @@
     "shell.filter.enabled": "已启用",
     "shell.filter.disabled": "已禁用",
     "shell.skills": "技能",
-    "shell.title.skills": "教智能体使用 Flow2API。",
+    "shell.title.skills": "教智能体使用 Media2API。",
     "shell.description.skills": "安装技能，让编程智能体检查服务并用有效参数生成图片和视频。"
   },
   "en": {
@@ -50,7 +50,7 @@
     "shell.description.settings": "Keep connections, security, CAPTCHA, browser and Muse gateway settings within reach.",
     "shell.title.logs": "Every request leaves a trace.",
     "shell.description.logs": "Inspect progress, results and original payloads to find what needs attention.",
-    "shell.title.integration": "Bring Flow2API into your app.",
+    "shell.title.integration": "Bring Media2API into your app.",
     "shell.description.integration": "Copy the prompt into your coding agent and let it implement the integration in your project.",
     "shell.group.workspace": "Workspace",
     "shell.group.manage": "Manage",
@@ -72,7 +72,7 @@
     "shell.filter.enabled": "Enabled",
     "shell.filter.disabled": "Disabled",
     "shell.skills": "Skills",
-    "shell.title.skills": "Teach your agent to use Flow2API.",
+    "shell.title.skills": "Teach your agent to use Media2API.",
     "shell.description.skills": "Install the skill so your coding agent can check the server and generate images and videos with valid options."
   },
   "vi": {
@@ -88,7 +88,7 @@
     "shell.description.settings": "Kết nối, bảo mật, CAPTCHA, trình duyệt và cổng Muse được sắp xếp rõ ràng.",
     "shell.title.logs": "Mỗi yêu cầu, một dấu vết.",
     "shell.description.logs": "Kiểm tra tiến độ, kết quả và dữ liệu gốc để tìm vấn đề cần xử lý.",
-    "shell.title.integration": "Đưa Flow2API vào app của bạn.",
+    "shell.title.integration": "Đưa Media2API vào app của bạn.",
     "shell.description.integration": "Sao chép prompt, dán vào coding agent và để agent triển khai tích hợp theo cấu trúc dự án.",
     "shell.group.workspace": "Không gian làm việc",
     "shell.group.manage": "Quản lý",
@@ -110,7 +110,7 @@
     "shell.filter.enabled": "Đang bật",
     "shell.filter.disabled": "Đã tắt",
     "shell.skills": "Skill",
-    "shell.title.skills": "Dạy agent dùng Flow2API.",
+    "shell.title.skills": "Dạy agent dùng Media2API.",
     "shell.description.skills": "Cài skill để coding agent kiểm tra máy chủ và tạo ảnh, video đúng tùy chọn."
   }
 }

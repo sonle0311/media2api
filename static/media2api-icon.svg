@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Media2API">
+  <title>Media2API</title>
+  <rect width="512" height="512" rx="112" fill="#1C1F43"/>
+  <g transform="translate(256 256) scale(0.36) translate(-1023.5 -1023.5)">
+    <path d="M585 1347V992.75a219.25 219.25 0 0 1 438.5 0V1347M1023.5 1347V992.75a219.25 219.25 0 0 1 438.5 0V1347" fill="none" stroke="#FFFFFF" stroke-width="146.5"/>
+    <path d="M1185 1038L1314 1111.5L1185 1185Z" fill="#FF6A52" stroke="#FF6A52" stroke-width="28" stroke-linejoin="round"/>
+  </g>
+</svg>

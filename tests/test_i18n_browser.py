@@ -224,7 +224,7 @@ def test_login_language_persists_and_failure_restores_button(browser_page):
         ),
     )
     open_page(page, base + "/login")
-    assert page.title() == "Sign in - Flow2API"
+    assert page.title() == "Sign in - Media2API"
     page.locator("#username").fill("保存")
     page.locator("#password").fill("test-password")
     page.locator("[data-language-select]").select_option("zh-CN")

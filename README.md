@@ -1,6 +1,8 @@
-# Flow2API
+# Media2API
 
 <div align="center">
+
+<img src="static/media2api-icon.svg" alt="Media2API logo" width="96" height="96">
 
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/python-3.8%2B-blue.svg)](https://www.python.org/)
@@ -11,7 +13,7 @@
 
 </div>
 
-**Flow2API của sonle0311** là cổng API tương thích OpenAI cho Google Flow (ảnh và video) và Muse (muse.ai): hàng đợi có giới hạn, khoá API riêng cho từng client, job API chạy lại an toàn, giao diện quản trị và Studio, cùng skill cho coding agent.
+**Media2API của sonle0311** (trước đây là bản Flow2API của sonle0311) là cổng API tương thích OpenAI cho Google Flow (ảnh và video) và Muse (muse.ai): hàng đợi có giới hạn, khoá API riêng cho từng client, job API chạy lại an toàn, giao diện quản trị và Studio, cùng skill cho coding agent.
 
 > **Nguồn gốc / Origin.** Dự án phát triển từ [Flow2API](https://github.com/TheSmallHanCat/flow2api) của [TheSmallHanCat](https://github.com/TheSmallHanCat) (giấy phép MIT, bản quyền gốc được giữ nguyên trong [LICENSE](LICENSE)). Phần cốt lõi (đăng nhập tài khoản Flow, tạo ảnh/video qua API tương thích OpenAI và Gemini, giao diện quản lý Token) là của tác giả gốc; những phần thêm vào được liệt kê dưới đây. This project is based on the original Flow2API by TheSmallHanCat (MIT); the original copyright notice is kept in LICENSE.
 

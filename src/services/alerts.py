@@ -194,8 +194,8 @@ class AlertService:
         if not self.webhook_url:
             raise ValueError("no webhook_url configured")
         await self._send(self.webhook_url, {
-            "event": "test", "kind": "event", "severity": "info", "message": "Test alert from Flow2API",
-            "text": "[Flow2API info] Test alert from Flow2API", "content": "[Flow2API info] Test alert from Flow2API",
+            "event": "test", "kind": "event", "severity": "info", "message": "Test alert from Media2API",
+            "text": "[Media2API info] Test alert from Media2API", "content": "[Media2API info] Test alert from Media2API",
             "details": {}, "time": _now_iso(),
         })
         return {"delivered": True}

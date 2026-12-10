@@ -1,7 +1,7 @@
 {
   "zh-CN": {
-    "Flow2API 模型测试": "Flow2API 模型测试",
-    "🧪 Flow2API 模型测试": "🧪 Flow2API 模型测试",
+    "Media2API 模型测试": "Media2API 模型测试",
+    "🧪 Media2API 模型测试": "🧪 Media2API 模型测试",
     "选择模型，输入提示词，测试生成效果": "选择模型，输入提示词，测试生成效果",
     "输入 API Key": "输入 API Key",
     "地址:": "地址:",
@@ -99,8 +99,8 @@
     "未收到生成结果，请检查日志。": "未收到生成结果，请检查日志。"
   },
   "en": {
-    "Flow2API 模型测试": "Flow2API Model Tester",
-    "🧪 Flow2API 模型测试": "🧪 Flow2API Model Tester",
+    "Media2API 模型测试": "Media2API Model Tester",
+    "🧪 Media2API 模型测试": "🧪 Media2API Model Tester",
     "选择模型，输入提示词，测试生成效果": "Choose a model, enter a prompt, and test generation",
     "输入 API Key": "Enter API key",
     "地址:": "Server URL:",
@@ -202,8 +202,8 @@
     "输入源视频的 mediaGenerationId": "Nhập mediaGenerationId của video nguồn",
     "请输入源视频的 mediaGenerationId": "Vui lòng nhập mediaGenerationId của video nguồn",
     "Omni 1.1 Flash 视频": "Video Omni 1.1 Flash",
-    "Flow2API 模型测试": "Kiểm thử mô hình Flow2API",
-    "🧪 Flow2API 模型测试": "🧪 Kiểm thử mô hình Flow2API",
+    "Media2API 模型测试": "Kiểm thử mô hình Media2API",
+    "🧪 Media2API 模型测试": "🧪 Kiểm thử mô hình Media2API",
     "选择模型，输入提示词，测试生成效果": "Chọn mô hình, nhập lời nhắc và kiểm thử kết quả tạo nội dung",
     "输入 API Key": "Nhập khóa API",
     "地址:": "Địa chỉ máy chủ:",

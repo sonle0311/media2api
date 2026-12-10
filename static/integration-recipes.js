@@ -489,5 +489,5 @@ print(result["choices"][0]["message"]["content"])
         ].filter(part => part !== '').join('\n\n').trim();
     }
 
-    window.Flow2APIIntegrationRecipes = Object.freeze({ build, buildAgentPrompt });
+    window.Media2APIIntegrationRecipes = Object.freeze({ build, buildAgentPrompt });
 }());

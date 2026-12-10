@@ -611,7 +611,7 @@ async def test_page(request: Request):
 
 @app.get("/metrics")
 async def metrics():
-    """Prometheus metrics endpoint for the main Flow2API service."""
+    """Prometheus metrics endpoint for the main Media2API service."""
     payload = await render_main_metrics(db, concurrency_manager=concurrency_manager)
     return Response(content=payload, media_type=CONTENT_TYPE_LATEST)
 

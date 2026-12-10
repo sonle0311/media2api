@@ -176,7 +176,7 @@
         }
 
         function buildGuide(root) {
-            return window.Flow2APIIntegrationRecipes.buildAgentPrompt(root, I18n.locale, reference);
+            return window.Media2APIIntegrationRecipes.buildAgentPrompt(root, I18n.locale, reference);
         }
 
         function renderStatus() {
@@ -224,7 +224,7 @@
                         && item.defaults && item.parameters && Array.isArray(item.variants) && item.variants.length)
                     || !data.schemas) throw new Error('Incomplete reference');
                 // Reject partial model contracts before enabling the complete agent handoff.
-                window.Flow2APIIntegrationRecipes.buildAgentPrompt(window.location.origin, I18n.locale, data);
+                window.Media2APIIntegrationRecipes.buildAgentPrompt(window.location.origin, I18n.locale, data);
                 reference = data;
             } catch (_) {
                 loadFailed = true;

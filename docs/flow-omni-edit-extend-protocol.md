@@ -1,7 +1,7 @@
 # Flow Omni 1.2 edit and extend: protocol
 
 Captured on 2026-11-24 from the Flow web app (account 4, Ultra) and then confirmed by real sends
-through Flow2API (extend: 4 s appended to an 8 s video, 1280×720 result of 11.8 s; edit: a 3 s frog
+through Media2API (extend: 4 s appended to an 8 s video, 1280×720 result of 11.8 s; edit: a 3 s frog
 turned orange, 1280×720, 3.0 s). Tokens and per-request IDs are redacted.
 
 Both calls are `POST https://flow.google.com/_/AiSandboxAngularFrontend/data/batchexecute?rpcids=<RPC>`
@@ -9,14 +9,14 @@ with form fields `f.req` and `at`, like `YhhmEf` (text to video) and `MZZa6b` (r
 The `source-path` query parameter must be the editor page of the source video,
 `/project/<project id>/edit/<media id>`.
 
-Flow2API exposes them as `omni-1.2-flash-extend-{3..10}s-{landscape,portrait}` and
+Media2API exposes them as `omni-1.2-flash-extend-{3..10}s-{landscape,portrait}` and
 `omni-1.2-flash-edit-{3..15}s-{landscape,portrait}` (720p only; 360p was not tested). The source video
 is named with the existing `extend://ID` marker in an `image_url` part.
 
 ## Identifiers: operation vs media
 
 A *media* ID names the video as it appears in the project. An *operation* ID names one generation
-job. They differ, and the `data-media-id` Flow2API returns is the **operation** ID of the job that
+job. They differ, and the `data-media-id` Media2API returns is the **operation** ID of the job that
 produced the video. Extending or editing a video keeps the same media ID and gives it a new
 current operation. Lookups used by `FlowClient.get_source_state`:
 
@@ -30,7 +30,7 @@ current operation. Lookups used by `FlowClient.get_source_state`:
 
 Both RPCs start with a header naming the source's **current** operation and its **total** length in
 frames (24 fps). A stale operation or a wrong length is answered with `PUBLIC_ERROR_UNUSUAL_ACTIVITY`
-(the same error as a bad reCAPTCHA token), so Flow2API reads both fresh before every request.
+(the same error as a bad reCAPTCHA token), so Media2API reads both fresh before every request.
 
 ### Edit (video to video), RPC `jIps6`
 

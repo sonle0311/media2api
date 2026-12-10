@@ -1,4 +1,4 @@
-"""Configuration management for Flow2API"""
+"""Configuration management for Media2API"""
 
 import os
 import tomli
@@ -103,7 +103,7 @@ class Config:
         """Set admin username from database"""
         self._admin_username = username
 
-    # Flow2API specific properties
+    # Media2API specific properties
     @property
     def flow_labs_base_url(self) -> str:
         """Google Labs base URL for project management"""

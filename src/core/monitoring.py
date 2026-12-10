@@ -134,12 +134,12 @@ MAIN_REGISTRY = CollectorRegistry(auto_describe=True)
 
 MAIN_UP = Gauge(
     "flow2api_up",
-    "Whether the Flow2API service process is running.",
+    "Whether the Media2API service process is running.",
     registry=MAIN_REGISTRY,
 )
 MAIN_PROCESS_START_TIME = Gauge(
     "flow2api_process_start_time_seconds",
-    "Flow2API process start time since unix epoch in seconds.",
+    "Media2API process start time since unix epoch in seconds.",
     registry=MAIN_REGISTRY,
 )
 GENERATION_REQUESTS_TOTAL = Counter(

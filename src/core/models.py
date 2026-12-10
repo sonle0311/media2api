@@ -1,4 +1,4 @@
-"""Data models for Flow2API"""
+"""Data models for Media2API"""
 
 from pydantic import BaseModel, ConfigDict, StrictInt
 from typing import Optional, List, Union, Any, Literal
@@ -6,7 +6,7 @@ from datetime import datetime
 
 
 class Token(BaseModel):
-    """Token model for Flow2API"""
+    """Token model for Media2API"""
 
     id: Optional[int] = None
 
@@ -270,7 +270,7 @@ class ImageConfig(BaseModel):
 
 
 class VideoConfig(BaseModel):
-    """Flow2API video options; supported combinations depend on the model family."""
+    """Media2API video options; supported combinations depend on the model family."""
 
     durationSeconds: Optional[StrictInt] = None
     aspectRatio: Optional[str] = None
@@ -338,7 +338,7 @@ class ChatCompletionRequest(BaseModel):
     stream: bool = False
     temperature: Optional[float] = None
     max_tokens: Optional[int] = None
-    # Flow2API specific parameters
+    # Media2API specific parameters
     image: Optional[str] = None  # Base64 encoded image (deprecated, use messages)
     video: Optional[str] = None  # Base64 encoded video (deprecated)
     # Gemini extension parameters (from extra_body or top-level)

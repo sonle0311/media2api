@@ -1,4 +1,4 @@
-/* Shared localization for the Flow2API console. */
+/* Shared localization for the Media2API console. */
 (() => {
     'use strict';
 

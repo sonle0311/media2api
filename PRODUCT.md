@@ -1,4 +1,4 @@
-# Flow2API
+# Media2API
 
 <!-- impeccable:product-schema 1 -->
 
@@ -8,7 +8,7 @@ web
 
 ## Users and purpose
 
-Flow2API is an operator console and model-testing interface for a Google Flow API gateway. Users connect their own Google accounts, keep sessions usable, configure providers and proxies, diagnose requests, and connect compatible API clients. The current user works in Vietnamese and deploys with Docker Compose on a Linux VPS.
+Media2API is an operator console and model-testing interface for a Google Flow API gateway. Users connect their own Google accounts, keep sessions usable, configure providers and proxies, diagnose requests, and connect compatible API clients. The current user works in Vietnamese and deploys with Docker Compose on a Linux VPS.
 
 ## Stack and operating context
 
@@ -24,7 +24,7 @@ Existing FastAPI backend, SQLite, server-served HTML and vanilla JavaScript. Man
 
 ## Brand commitments
 
-The name is Flow2API. The user has no supplied logo, color specification or reference and answered: “Chưa có, bạn tự đề xuất.” Visual direction is open; product functionality is not.
+The name is Media2API. The user has no supplied logo, color specification or reference and answered: “Chưa có, bạn tự đề xuất.” Visual direction is open; product functionality is not.
 
 ## Evidence and open decisions
 

@@ -31,7 +31,7 @@ function closeSocket() {
         try {
             ws.close();
         } catch (e) {
-            console.log("[Flow2API] Close socket error", e);
+            console.log("[Media2API] Close socket error", e);
         }
         ws = null;
     }
@@ -89,7 +89,7 @@ async function connectWS() {
     ws = new WebSocket(url.toString());
 
     ws.onopen = () => {
-        console.log("[Flow2API] Background connected to WebSocket", url.toString());
+        console.log("[Media2API] Background connected to WebSocket", url.toString());
         ws.send(JSON.stringify({
             type: "register",
             route_key: settings.routeKey,
@@ -114,19 +114,19 @@ async function connectWS() {
         }
 
         if (data.type === "register_ack") {
-            console.log("[Flow2API] Registered route key:", data.route_key || "(empty)");
+            console.log("[Media2API] Registered route key:", data.route_key || "(empty)");
             return;
         }
 
         if (data.type === "get_token") {
             tokenQueue = tokenQueue.then(() => handleGetToken(data)).catch(err => {
-                console.error("[Flow2API] Queue Error:", err);
+                console.error("[Media2API] Queue Error:", err);
             });
         }
     };
 
     ws.onclose = () => {
-        console.log("[Flow2API] WebSocket Closed. Reconnecting in 2s...");
+        console.log("[Media2API] WebSocket Closed. Reconnecting in 2s...");
         ws = null;
         if (heartbeatInterval) clearInterval(heartbeatInterval);
         if (reconnectTimeout) clearTimeout(reconnectTimeout);
@@ -134,14 +134,14 @@ async function connectWS() {
     };
 
     ws.onerror = (e) => {
-        console.log("[Flow2API] WebSocket Error", e);
+        console.log("[Media2API] WebSocket Error", e);
     };
 }
 
 async function handleGetToken(data) {
     let newTabId = null;
     try {
-        console.log("[Flow2API] Auto-opening fresh Google Labs tab to avoid token expiry...");
+        console.log("[Media2API] Auto-opening fresh Google Labs tab to avoid token expiry...");
         const newTab = await chrome.tabs.create({ url: "https://labs.google/fx/tools/flow", active: false });
         newTabId = newTab.id;
 
@@ -222,9 +222,9 @@ async function handleGetToken(data) {
         if (newTabId) {
             try {
                 await chrome.tabs.remove(newTabId);
-                console.log("[Flow2API] Closed temporary token tab.");
+                console.log("[Media2API] Closed temporary token tab.");
             } catch (e) {
-                console.log("[Flow2API] Error closing tab:", e);
+                console.log("[Media2API] Error closing tab:", e);
             }
         }
     }
@@ -233,7 +233,7 @@ async function handleGetToken(data) {
 chrome.storage.onChanged.addListener((changes, areaName) => {
     if (areaName !== "local") return;
     if (changes.routeKey || changes.serverUrl || changes.apiKey || changes.clientLabel) {
-        console.log("[Flow2API] Extension settings changed, reconnecting WebSocket...");
+        console.log("[Media2API] Extension settings changed, reconnecting WebSocket...");
         closeSocket();
         connectWS();
     }

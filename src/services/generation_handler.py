@@ -1,4 +1,4 @@
-"""Generation handler for Flow2API"""
+"""Generation handler for Media2API"""
 
 import asyncio
 import base64

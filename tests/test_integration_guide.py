@@ -85,7 +85,7 @@ def test_documented_recipes_use_supported_models_and_valid_payloads():
     if not node:
         pytest.skip("Node.js is needed to validate generated JavaScript recipes")
     root = Path(__file__).resolve().parents[1]
-    script = "global.window={};require('./static/integration-recipes.js');console.log(JSON.stringify(['en','vi','zh-CN'].map(locale=>window.Flow2APIIntegrationRecipes.build('https://example.com/flow',locale))))"
+    script = "global.window={};require('./static/integration-recipes.js');console.log(JSON.stringify(['en','vi','zh-CN'].map(locale=>window.Media2APIIntegrationRecipes.build('https://example.com/flow',locale))))"
     guides = json.loads(subprocess.check_output([node, "-e", script], cwd=root, encoding="utf-8"))
     supported = set(MODEL_CONFIG) | set(get_base_model_aliases())
     contracts = {item["id"]: item for item in get_model_parameter_contracts(MODEL_CONFIG)}

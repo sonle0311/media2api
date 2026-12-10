@@ -33,7 +33,7 @@ global.window = {};
 require('./static/integration-recipes.js');
 const input = JSON.parse(fs.readFileSync(0, 'utf8'));
 console.log(JSON.stringify(input.locales.map(locale =>
-    window.Flow2APIIntegrationRecipes.buildAgentPrompt(input.root, locale, input.reference))));
+    window.Media2APIIntegrationRecipes.buildAgentPrompt(input.root, locale, input.reference))));
 """
     data = {"root": root, "locales": locales, "reference": reference if reference is not None else {
         "model_parameters": get_model_parameter_contracts(MODEL_CONFIG),

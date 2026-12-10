@@ -177,7 +177,7 @@ class AlertService:
         if self.enabled and self.webhook_url:
             body = {
                 "event": key, "kind": kind, "severity": severity, "message": message,
-                "text": f"[Flow2API {severity}] {message}", "content": f"[Flow2API {severity}] {message}",
+                "text": f"[Media2API {severity}] {message}", "content": f"[Media2API {severity}] {message}",
                 "details": details or {}, "time": event["time"],
             }
             try:
@@ -205,7 +205,7 @@ class AlertService:
         def post() -> None:
             request = urllib.request.Request(
                 url, data=json.dumps(body, ensure_ascii=False).encode("utf-8"),
-                headers={"Content-Type": "application/json; charset=utf-8", "User-Agent": "Flow2API-alerts"}, method="POST",
+                headers={"Content-Type": "application/json; charset=utf-8", "User-Agent": "Media2API-alerts"}, method="POST",
             )
             with urllib.request.urlopen(request, timeout=DELIVERY_TIMEOUT_SECONDS) as response:  # noqa: S310 - operator-configured URL
                 if response.status >= 400:

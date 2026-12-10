@@ -91,8 +91,8 @@ Nếu cần giải captcha có giao diện (browser/personal) trong Docker, hãy
 
 ```bash
 # Sao chép dự án
-git clone https://github.com/sonle0311/flow2api.git
-cd flow2api
+git clone https://github.com/sonle0311/media2api.git
+cd media2api
 
 # Khởi động dịch vụ
 docker-compose up -d
@@ -141,8 +141,8 @@ docker compose -f docker-compose.headed.yml logs -f
 
 ```bash
 # Sao chép dự án
-git clone https://github.com/sonle0311/flow2api.git
-cd flow2api
+git clone https://github.com/sonle0311/media2api.git
+cd media2api
 
 # Tạo môi trường ảo
 python -m venv venv
@@ -665,7 +665,7 @@ Cảm ơn sự ủng hộ của tất cả những người đóng góp và ngư
 
 ## 📞 Liên hệ
 
-- Issue của bản này: [sonle0311/flow2api](https://github.com/sonle0311/flow2api/issues)
+- Issue của bản này: [sonle0311/media2api](https://github.com/sonle0311/media2api/issues)
 - Issue của dự án gốc: [TheSmallHanCat/flow2api](https://github.com/TheSmallHanCat/flow2api/issues)
 
 ---
@@ -674,4 +674,4 @@ Cảm ơn sự ủng hộ của tất cả những người đóng góp và ngư
 
 ## Star History
 
-[![Star History Chart](https://star-history.dera.page/svg?repos=sonle0311/flow2api&type=date&legend=top-left)](https://star-history.dera.page/#sonle0311/flow2api&type=date&legend=top-left)
+[![Star History Chart](https://star-history.dera.page/svg?repos=sonle0311/media2api&type=date&legend=top-left)](https://star-history.dera.page/#sonle0311/media2api&type=date&legend=top-left)

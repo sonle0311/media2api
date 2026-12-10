@@ -5,7 +5,6 @@ only reach it through this same-origin, authenticated WebSocket endpoint.
 """
 
 import asyncio
-import os
 from asyncio import open_connection
 from pathlib import Path, PurePosixPath
 from urllib.parse import urlsplit
@@ -13,6 +12,8 @@ from urllib.parse import urlsplit
 from fastapi import APIRouter, Depends, HTTPException, Request, WebSocket
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from starlette.websockets import WebSocketDisconnect
+
+from ..core.env import get_env
 
 from . import admin
 
@@ -28,7 +29,7 @@ _NO_CACHE = {
 
 
 def desktop_enabled() -> bool:
-    return os.environ.get("FLOW2API_DESKTOP_ENABLED", "").strip().lower() in {"1", "true", "yes", "on"}
+    return get_env("DESKTOP_ENABLED", "").strip().lower() in {"1", "true", "yes", "on"}
 
 
 def _require_enabled():
@@ -61,7 +62,7 @@ async def desktop_asset(asset_path: str, token: str = Depends(admin.verify_admin
     path = PurePosixPath(asset_path)
     if not asset_path or "\\" in asset_path or "\x00" in asset_path or path.is_absolute() or ".." in path.parts:
         raise HTTPException(status_code=404, detail="Not found")
-    root = Path(os.environ.get("FLOW2API_NOVNC_ROOT", "/usr/share/novnc")).resolve()
+    root = Path(get_env("NOVNC_ROOT", "/usr/share/novnc")).resolve()
     target = (root / asset_path).resolve()
     if not target.is_relative_to(root) or not target.is_file():
         raise HTTPException(status_code=404, detail="Not found")

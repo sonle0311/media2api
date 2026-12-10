@@ -14,9 +14,10 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
-import os
 import time
 from typing import Awaitable, Callable, Dict, List, Optional, Tuple
+
+from ..core.env import get_env
 
 DEFAULT_TTL_HOURS = 24.0
 MAX_ENTRIES = 5000
@@ -29,8 +30,8 @@ Key = Tuple[int, str, str]
 
 
 def ttl_seconds() -> float:
-    """Entry lifetime from FLOW2API_UPLOAD_CACHE_HOURS (default 24; 0 turns the cache off)."""
-    raw = os.environ.get("FLOW2API_UPLOAD_CACHE_HOURS", "").strip().lower()
+    """Entry lifetime from MEDIA2API_UPLOAD_CACHE_HOURS (default 24; 0 turns the cache off)."""
+    raw = get_env("UPLOAD_CACHE_HOURS", "").strip().lower()
     if raw in _DISABLE_VALUES:
         return 0.0
     try:

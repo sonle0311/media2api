@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Regenerate references/contract.json from the gateway's own model registry.
 
-    .venv/bin/python3.11 .agents/skills/flow2api/scripts/sync_contract.py          # write the file
-    .venv/bin/python3.11 .agents/skills/flow2api/scripts/sync_contract.py --check  # exit 1 if it is stale
+    .venv/bin/python3.11 .agents/skills/media2api/scripts/sync_contract.py          # write the file
+    .venv/bin/python3.11 .agents/skills/media2api/scripts/sync_contract.py --check  # exit 1 if it is stale
 
-The client (flow2api.py) validates model, aspect, duration, mode and reference-image counts against
-this file, so it must follow MODEL_CONFIG. tests/test_flow2api_skill.py runs the --check logic, so a
+The client (media2api.py) validates model, aspect, duration, mode and reference-image counts against
+this file, so it must follow MODEL_CONFIG. tests/test_media2api_skill.py runs the --check logic, so a
 model change in the gateway fails the suite until this file is regenerated.
 """
 

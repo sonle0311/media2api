@@ -1,6 +1,6 @@
-"""The flow2api client skill must follow the gateway's model registry.
+"""The media2api client skill must follow the gateway's model registry.
 
-The skill (.agents/skills/flow2api) validates requests against references/contract.json, which is
+The skill (.agents/skills/media2api) validates requests against references/contract.json, which is
 generated from MODEL_CONFIG. A model change that is not followed by sync_contract.py fails here, so
 the client can never keep accepting a combination the gateway dropped or reject a new one.
 """
@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-SKILL = Path(__file__).resolve().parents[1] / ".agents" / "skills" / "flow2api"
+SKILL = Path(__file__).resolve().parents[1] / ".agents" / "skills" / "media2api"
 
 
 def _load(name, path):
@@ -24,17 +24,17 @@ def _load(name, path):
 
 @pytest.fixture(scope="module")
 def sync():
-    return _load("flow2api_sync_contract", SKILL / "scripts" / "sync_contract.py")
+    return _load("media2api_sync_contract", SKILL / "scripts" / "sync_contract.py")
 
 
 @pytest.fixture(scope="module")
 def client():
-    return _load("flow2api_client", SKILL / "scripts" / "flow2api.py")
+    return _load("media2api_client", SKILL / "scripts" / "media2api.py")
 
 
 def test_contract_file_matches_the_gateway_registry(sync):
     current = (SKILL / "references" / "contract.json").read_text(encoding="utf-8")
-    assert current == sync.render(), "run .agents/skills/flow2api/scripts/sync_contract.py"
+    assert current == sync.render(), "run .agents/skills/media2api/scripts/sync_contract.py"
 
 
 def test_client_accepts_every_variant_the_registry_lists(client):
@@ -54,7 +54,7 @@ def test_client_accepts_every_variant_the_registry_lists(client):
 
 def test_the_skills_own_suite_passes():
     result = subprocess.run(
-        [sys.executable, str(SKILL / "scripts" / "test_flow2api.py")],
+        [sys.executable, str(SKILL / "scripts" / "test_media2api.py")],
         capture_output=True, text=True, timeout=120,
     )
     assert result.returncode == 0, result.stderr[-2000:]

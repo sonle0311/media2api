@@ -1,4 +1,4 @@
-# Mẫu cấu hình Cloudflare Tunnel cho Flow2API: chỉ /v1/* và /health ra Internet.
+# Mẫu cấu hình Cloudflare Tunnel cho Media2API: chỉ /v1/* và /health ra Internet.
 # Hướng dẫn đầy đủ: docs/CLOUDFLARE_TUNNEL_VI.md
 # Đổi <TUNNEL_ID>, <USER> và hostname; lưu thành ~/.cloudflared/config.yml.
 tunnel: <TUNNEL_ID>

@@ -8,14 +8,14 @@
     const placeholder = '<SERVER_URL>';
     // Commands are built here, not stored in HTML, so quotes and $ signs stay exact.
     const commands = {
-        // Only the client skill is offered; flow2api-gateway-ops is for agents working inside the repository.
-        skillsCmdNpx: () => 'npx skills add sonle0311/media2api --skill flow2api -g -y',
-        skillsCmdClaude: () => 'mkdir -p ~/.claude/skills && unzip -o ~/Downloads/flow2api-skill.zip -d ~/.claude/skills',
-        skillsCmdAgents: () => 'mkdir -p ~/.agents/skills && unzip -o ~/Downloads/flow2api-skill.zip -d ~/.agents/skills',
-        skillsCmdKey: (root) => `mkdir -p ~/.config/flow2api && printf 'Flow2API key: ' && IFS= read -rs K && printf 'FLOW2API_BASE_URL=${root}\\nFLOW2API_API_KEY=%s\\n' "$K" > ~/.config/flow2api/env && chmod 600 ~/.config/flow2api/env && unset K && echo`,
-        skillsCmdCheck: () => 'python3 ~/.claude/skills/flow2api/scripts/flow2api.py check',
+        // Only the client skill is offered; media2api-gateway-ops is for agents working inside the repository.
+        skillsCmdNpx: () => 'npx skills add sonle0311/media2api --skill media2api -g -y',
+        skillsCmdClaude: () => 'mkdir -p ~/.claude/skills && unzip -o ~/Downloads/media2api-skill.zip -d ~/.claude/skills',
+        skillsCmdAgents: () => 'mkdir -p ~/.agents/skills && unzip -o ~/Downloads/media2api-skill.zip -d ~/.agents/skills',
+        skillsCmdKey: (root) => `mkdir -p ~/.config/media2api && printf 'Media2API key: ' && IFS= read -rs K && printf 'MEDIA2API_BASE_URL=${root}\\nMEDIA2API_API_KEY=%s\\n' "$K" > ~/.config/media2api/env && chmod 600 ~/.config/media2api/env && unset K && echo`,
+        skillsCmdCheck: () => 'python3 ~/.claude/skills/media2api/scripts/media2api.py check',
         skillsCmdUse: () => [
-            'S=~/.claude/skills/flow2api/scripts/flow2api.py',
+            'S=~/.claude/skills/media2api/scripts/media2api.py',
             'python3 $S models                                   # models, options and image limits (free)',
             'python3 $S image "a red fox in snow" --aspect 9:16 --out ./out --name fox',
             'python3 $S video "a fox walks through snow" --draft --duration 3 --out ./out        # 360p draft, a third of the credits',

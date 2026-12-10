@@ -1,4 +1,4 @@
-# Chạy Flow2API trên VPS Linux bằng Docker Compose
+# Chạy Media2API trên VPS Linux bằng Docker Compose
 
 Bản này tích hợp Chrome thông thường, màn hình ảo và noVNC. Bạn đăng nhập Google/Flow từ trình duyệt trên máy mình; Chrome thực sự chạy trên VPS. Database và profile trình duyệt nằm trong volume Docker, tách khỏi image.
 

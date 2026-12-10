@@ -1,22 +1,23 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Flow2API client: generate images and videos from the command line. Python 3.9+, standard library only.
+"""Media2API client: generate images and videos from the command line. Python 3.9+, standard library only.
 
-  flow2api.py check                         free: key, models this key may use, retiring models, jobs API
-  flow2api.py models                        print the model table (from references/contract.json)
-  flow2api.py image  "prompt" [--ref a.png ...] [--model M] [--aspect 9:16] [--size 2K] [--out DIR] [--name N]
-  flow2api.py video  "prompt" [--model omni-1.2-flash] [--mode auto|t2v|i2v|r2v|extend|edit] [--draft]
+  media2api.py check                         free: key, models this key may use, retiring models, jobs API
+  media2api.py models                        print the model table (from references/contract.json)
+  media2api.py image  "prompt" [--ref a.png ...] [--model M] [--aspect 9:16] [--size 2K] [--out DIR] [--name N]
+  media2api.py video  "prompt" [--model omni-1.2-flash] [--mode auto|t2v|i2v|r2v|extend|edit] [--draft]
                      [--ref first.png [last.png]] [--source MEDIA_ID [--source-project ID]]
                      [--aspect 16:9] [--duration 8] [--out DIR] [--name N]
-  flow2api.py job   JOB_ID [--out DIR] [--name N]   fetch a job started earlier (after a disconnect)
-  flow2api.py jobs  [--limit 20]                    list this key's recent jobs
-  flow2api.py batch jobs.jsonl [--parallel N]       one JSON job per line: {"kind":"image","prompt":...,"ref":[...],...}
+  media2api.py job   JOB_ID [--out DIR] [--name N]   fetch a job started earlier (after a disconnect)
+  media2api.py jobs  [--limit 20]                    list this key's recent jobs
+  media2api.py batch jobs.jsonl [--parallel N]       one JSON job per line: {"kind":"image","prompt":...,"ref":[...],...}
 
 image/video/batch accept --dry-run: validate and print the request without sending anything (free).
 
-Config (never printed): FLOW2API_BASE_URL (default http://localhost:8000, no /v1) and FLOW2API_API_KEY,
-read from the environment or from ~/.config/flow2api/env (KEY=value lines, chmod 600).
-Optional FLOW2API_EXTRA_HEADERS="Name: value; Other-Name: value" adds headers to every request to the gateway
+Config (never printed): MEDIA2API_BASE_URL (default http://localhost:8000, no /v1) and MEDIA2API_API_KEY,
+read from the environment or from ~/.config/media2api/env (KEY=value lines, chmod 600). The old names FLOW2API_* and
+~/.config/flow2api/env are still read when the new ones are not set (the new ones win).
+Optional MEDIA2API_EXTRA_HEADERS="Name: value; Other-Name: value" adds headers to every request to the gateway
 (for example Cloudflare Access service tokens when it sits behind a tunnel); values are masked in errors.
 
 Every image/video call is a paid generation: run it only when the user asked for it. The job API
@@ -28,8 +29,36 @@ import argparse, base64, codecs, json, mimetypes, os, pathlib, random, re, sys, 
 from concurrent.futures import ThreadPoolExecutor
 
 DEFAULT_ROOT = "http://localhost:8000"
-USER_AGENT = "flow2api-client/1.0"   # Cloudflare refuses the default Python-urllib agent (error 1010) before the gateway sees the request
-CONF_FILE = pathlib.Path.home() / ".config" / "flow2api" / "env"
+USER_AGENT = "media2api-client/1.0"   # Cloudflare refuses the default Python-urllib agent (error 1010) before the gateway sees the request
+CONF_FILE = pathlib.Path.home() / ".config" / "media2api" / "env"
+OLD_CONF_FILE = pathlib.Path.home() / ".config" / "flow2api" / "env"   # still read when the new file does not exist
+PREFIXES = ("MEDIA2API_", "FLOW2API_")
+
+
+def _setting(name, vals):
+    """MEDIA2API_<name>, else the old FLOW2API_<name>: the process environment first, then the config file values."""
+    for source in (os.environ, vals):
+        for prefix in PREFIXES:
+            value = source.get(prefix + name)
+            if value:
+                return value
+    return ""
+
+
+def config_path():
+    """The config file in use: the new one, or the old one when only that exists."""
+    return CONF_FILE if CONF_FILE.exists() or not OLD_CONF_FILE.exists() else OLD_CONF_FILE
+
+
+def default_out():
+    """Output folder when none is given: media2api-out, or the old flow2api-out when only that one exists here (so a batch resumes)."""
+    if not pathlib.Path("media2api-out").exists() and pathlib.Path("flow2api-out").exists():
+        return "flow2api-out"
+    return "media2api-out"
+
+
+DEFAULT_OUT = default_out()
+
 CONTRACT_FILE = pathlib.Path(__file__).resolve().parent.parent / "references" / "contract.json"
 DEFAULT_IMAGE_MODEL = "gemini-3.1-flash-image"
 DEFAULT_VIDEO_MODEL = "omni-1.2-flash"
@@ -39,11 +68,11 @@ DRAFT_MAX_REFS = 10
 DEFAULT_PARALLEL = 3        # batch: how many generations run at once; the gateway's default per-key limit is 3 (more get HTTP 429 and wait). Measured 2026-11-30: 282 requests in one hour (mostly video, six at a time) made Flow answer UNUSUAL_ACTIVITY_TOO_MUCH_TRAFFIC and reset connections
 FRAMES_END_MAX_SECONDS = 10   # Omni 1.2 frames: an end frame (2 images) exists for 3-10 s, 11-15 s take a start frame only
 ASPECT_WORDS = {"landscape": "16:9", "portrait": "9:16", "square": "1:1", "four-three": "4:3", "three-four": "3:4"}
-MAX_PAR = {"image": int(os.environ.get("FLOW2API_MAX_PARALLEL_IMAGE", 9)), "video": int(os.environ.get("FLOW2API_MAX_PARALLEL_VIDEO", 3)),
-           "muse": int(os.environ.get("FLOW2API_MAX_PARALLEL_MUSE", 2))}   # muse.ai runs in the gateway's two browser tabs
+MAX_PAR = {"image": int(_setting("MAX_PARALLEL_IMAGE", {}) or 9), "video": int(_setting("MAX_PARALLEL_VIDEO", {}) or 3),
+           "muse": int(_setting("MAX_PARALLEL_MUSE", {}) or 2)}   # muse.ai runs in the gateway's two browser tabs
 _SEM = {k: threading.Semaphore(v) for k, v in MAX_PAR.items()}
 # Muse (muse.ai through the gateway's optional muse provider) is not in the Flow registry, so its few choices live here.
-# They must equal what the gateway offers in Studio; tests/test_flow2api_skill.py compares them with src/providers/muse.py.
+# They must equal what the gateway offers in Studio; tests/test_media2api_skill.py compares them with src/providers/muse.py.
 MUSE_MODEL = {"image": "muse-image", "video": "muse-video"}
 MUSE_RATIOS = {"image": ["1:1", "16:9", "9:16", "4:3", "3:4"], "video": ["16:9", "9:16", "1:1"]}
 MUSE_VIDEO_SECONDS = [5, 8, 10]
@@ -68,7 +97,7 @@ class Flow2APIError(Exception):
 
 
 # ---------------- config ----------------
-EXTRA_HEADERS = {}   # set by load_config from FLOW2API_EXTRA_HEADERS; sent only to the gateway's own host
+EXTRA_HEADERS = {}   # set by load_config from MEDIA2API_EXTRA_HEADERS; sent only to the gateway's own host
 _FORBIDDEN_HEADERS = {"authorization", "host", "content-type", "content-length", "accept", "transfer-encoding", "connection"}
 
 
@@ -83,7 +112,7 @@ def parse_extra_headers(text):
         if (not sep or not re.fullmatch(r"[A-Za-z0-9-]+", name) or not value or name.lower() in _FORBIDDEN_HEADERS
                 or re.search(r"[\r\n\x00]", value)):
             # The offending text is not echoed: it may be a secret.
-            raise ValueError("FLOW2API_EXTRA_HEADERS: mỗi mục phải có dạng `Tên-Header: giá trị` (tên chỉ gồm chữ, số, dấu gạch; "
+            raise ValueError("MEDIA2API_EXTRA_HEADERS: mỗi mục phải có dạng `Tên-Header: giá trị` (tên chỉ gồm chữ, số, dấu gạch; "
                              "không dùng Authorization, Host, Content-*, Accept), cách nhau bằng dấu `;`")
         out[name] = value
     return out
@@ -92,15 +121,16 @@ def parse_extra_headers(text):
 def load_config():
     global EXTRA_HEADERS
     vals = {}
-    if CONF_FILE.exists():
-        for line in CONF_FILE.read_text(encoding="utf-8").splitlines():
+    path = config_path()
+    if path.exists():
+        for line in path.read_text(encoding="utf-8").splitlines():
             line = line.strip()
             if line and not line.startswith("#") and "=" in line:
                 k, v = line.split("=", 1); vals[k.strip()] = v.strip().strip('"').strip("'")
-    root = os.environ.get("FLOW2API_BASE_URL") or vals.get("FLOW2API_BASE_URL") or DEFAULT_ROOT
-    key = os.environ.get("FLOW2API_API_KEY") or vals.get("FLOW2API_API_KEY") or ""
+    root = _setting("BASE_URL", vals) or DEFAULT_ROOT
+    key = _setting("API_KEY", vals)
     try:
-        EXTRA_HEADERS = parse_extra_headers(os.environ.get("FLOW2API_EXTRA_HEADERS") or vals.get("FLOW2API_EXTRA_HEADERS") or "")
+        EXTRA_HEADERS = parse_extra_headers(_setting("EXTRA_HEADERS", vals))
     except ValueError as e:
         raise SystemExit("LỖI: %s" % e)
     root = root.rstrip("/")
@@ -291,17 +321,17 @@ def _error_message(status, raw):
     return _error_fields(raw)[0]
 
 
-HINT = {401: "Kiểm tra FLOW2API_API_KEY.", 403: "Key hoặc tài khoản chưa có quyền với model này.",
+HINT = {401: "Kiểm tra MEDIA2API_API_KEY.", 403: "Key hoặc tài khoản chưa có quyền với model này.",
         400: "Sai tổ hợp model/mode/ảnh, thiếu prompt, hoặc model đã bị Flow gỡ.", 422: "Body sai kiểu dữ liệu.",
         429: "Đang bị giới hạn.", 502: "Lỗi upstream.", 503: "Không tài khoản nào phục vụ được model này.", 504: "Upstream quá thời gian."}
 CODE_HINT = {
     "credit_budget_exceeded": "Key đã dùng hết hạn mức credit tháng; không thử lại, báo người dùng (reset ngày 1 tháng sau, UTC).",
     "model_not_allowed": "Key này không được dùng model đó; chạy `check` để xem danh sách được phép.",
     "idempotency_key_reused": "Idempotency-Key đã dùng với body khác.",
-    "provider_auth_failed": "Server Flow2API chưa có key đúng của cổng muse2api (Cấu hình → Muse); báo người dùng, không thử lại.",
+    "provider_auth_failed": "Server Media2API chưa có key đúng của cổng muse2api (Cấu hình → Muse); báo người dùng, không thử lại.",
     "provider_unreachable": "Cổng muse2api không chạy hoặc không với tới được; báo người dùng, không thử lại.",
     "no_account_available": "muse.ai không còn tài khoản sẵn sàng (hết phiên đăng nhập hoặc đang nghỉ); báo người dùng đăng nhập lại ở trang Token → Tài khoản muse.ai.",
-    "not_gateway": "Phản hồi này KHÔNG phải của gateway Flow2API (gateway luôn trả JSON): có proxy/sandbox/tunnel chặn giữa đường (cổng bị chặn, hoặc Cloudflare Access đòi service token: đặt FLOW2API_EXTRA_HEADERS). Không phải lỗi key; báo người dùng.",
+    "not_gateway": "Phản hồi này KHÔNG phải của gateway Media2API (gateway luôn trả JSON): có proxy/sandbox/tunnel chặn giữa đường (cổng bị chặn, hoặc Cloudflare Access đòi service token: đặt MEDIA2API_EXTRA_HEADERS). Không phải lỗi key; báo người dùng.",
 }
 
 
@@ -486,7 +516,7 @@ def poll_job(root, key, job_id, log, timeout=3600):
         if status == "canceled":
             raise Flow2APIError("job %s đã bị huỷ" % job_id)
         if time.monotonic() - start > timeout:
-            raise Flow2APIError("quá thời gian chờ; job %s vẫn có thể đang chạy trên server, lấy kết quả sau bằng: flow2api.py job %s" % (job_id, job_id))
+            raise Flow2APIError("quá thời gian chờ; job %s vẫn có thể đang chạy trên server, lấy kết quả sau bằng: media2api.py job %s" % (job_id, job_id))
         _sleep(poll_delay(headers))
 
 
@@ -511,7 +541,7 @@ def run_job(root, key, body, log, timeout, on_submit=None):
     try:
         doc = poll_job(root, key, job_id, log, timeout)
     except KeyboardInterrupt:
-        raise Flow2APIError("đã dừng chờ; job %s vẫn chạy trên server, lấy kết quả bằng: flow2api.py job %s" % (job_id, job_id))
+        raise Flow2APIError("đã dừng chờ; job %s vẫn chạy trên server, lấy kết quả bằng: media2api.py job %s" % (job_id, job_id))
     return job_content(doc), None, job_id
 
 
@@ -639,13 +669,13 @@ def listing_failure(root, error):
                 "chạy lệnh này (sandbox, container) không với tới được localhost của máy chạy server; thử `curl %s/health` "
                 "ngay trong môi trường đó." % (root, str(error).replace("lỗi kết nối: ", ""), root))
     if error.code == "not_gateway":
-        return ("HTTP %s nhưng nội dung không phải JSON của gateway Flow2API (%s): có proxy/sandbox chặn giữa đường, thường do "
+        return ("HTTP %s nhưng nội dung không phải JSON của gateway Media2API (%s): có proxy/sandbox chặn giữa đường, thường do "
                 "chính sách mạng chỉ cho một số cổng. KHÔNG phải lỗi key và không chứng minh server tắt; chạy lệnh này từ môi "
                 "trường gọi được %s, hoặc cho phép cổng đó." % (error.status, str(error).split(": ", 1)[-1][:120].strip(), root))
     if error.status in (401, 403):
-        return "server trả HTTP %s: key bị từ chối hoặc không được phép. Server đang chạy; kiểm tra FLOW2API_API_KEY." % error.status
+        return "server trả HTTP %s: key bị từ chối hoặc không được phép. Server đang chạy; kiểm tra MEDIA2API_API_KEY." % error.status
     if error.status == 404:
-        return "server trả 404 tại %s/v1/models: FLOW2API_BASE_URL có thể thừa /v1 hoặc trỏ tới dịch vụ khác." % root
+        return "server trả 404 tại %s/v1/models: MEDIA2API_BASE_URL có thể thừa /v1 hoặc trỏ tới dịch vụ khác." % root
     return "%s" % error
 
 
@@ -665,9 +695,10 @@ def preflight(model, listing, log):
 def cmd_check(a):
     root, key = load_config()
     print("root:", root, "| key:", "đã đặt" if key else "CHƯA ĐẶT",
-          "| header phụ:", ", ".join(EXTRA_HEADERS) if EXTRA_HEADERS else "không")
+          "| header phụ:", ", ".join(EXTRA_HEADERS) if EXTRA_HEADERS else "không",
+          "| file cấu hình:", config_path() if config_path().exists() else "không có")
     if not key:
-        print("Đặt FLOW2API_API_KEY trong môi trường hoặc %s rồi chạy lại." % CONF_FILE); return 2
+        print("Đặt MEDIA2API_API_KEY trong môi trường hoặc %s rồi chạy lại." % CONF_FILE); return 2
     errors = []
     listing = fetch_listing(root, key, errors)
     if not listing:
@@ -747,7 +778,7 @@ def run_one(j, root, key, quiet=False, transport="auto", timeout=3600, contract=
     kind, body, plan = plan_request(j, contract or load_contract())
     if not quiet:
         preflight(body["model"], fetch_listing(root, key), lambda s: print("  ! " + s, file=sys.stderr))
-    return generate(kind, body, j.get("out") or "flow2api-out", j.get("name"), root, key, quiet, transport, timeout)
+    return generate(kind, body, j.get("out") or DEFAULT_OUT, j.get("name"), root, key, quiet, transport, timeout)
 
 
 def _printable(body):
@@ -783,7 +814,7 @@ def cmd_gen(a, kind):
         print(json.dumps({"dry_run": True, "sent": False, "plan": {k: v for k, v in plan.items() if k != "cfg"}, "request": _printable(body)}, ensure_ascii=False, indent=1)); return 0
     root, key = load_config()
     if not key:
-        print("Thiếu FLOW2API_API_KEY (môi trường hoặc %s)." % CONF_FILE, file=sys.stderr); return 2
+        print("Thiếu MEDIA2API_API_KEY (môi trường hoặc %s)." % CONF_FILE, file=sys.stderr); return 2
     try:
         meta = run_one(j, root, key, transport=a.transport, timeout=a.timeout)
     except Flow2APIError as e:
@@ -794,7 +825,7 @@ def cmd_gen(a, kind):
 def cmd_job(a):
     root, key = load_config()
     if not key:
-        print("Thiếu FLOW2API_API_KEY.", file=sys.stderr); return 2
+        print("Thiếu MEDIA2API_API_KEY.", file=sys.stderr); return 2
     out_dir = pathlib.Path(a.out).expanduser(); out_dir.mkdir(parents=True, exist_ok=True)
     try:
         doc = poll_job(root, key, a.job_id, lambda s: print("  … " + s, file=sys.stderr, flush=True), a.timeout)
@@ -807,7 +838,7 @@ def cmd_job(a):
 def cmd_jobs(a):
     root, key = load_config()
     if not key:
-        print("Thiếu FLOW2API_API_KEY.", file=sys.stderr); return 2
+        print("Thiếu MEDIA2API_API_KEY.", file=sys.stderr); return 2
     try:
         _, _, j = http_json(root, key, "GET", "/v1/jobs?limit=%d" % a.limit)
     except Flow2APIError as e:
@@ -823,7 +854,7 @@ def already_done(job):
     if not name:
         return None
     try:
-        meta = json.loads((pathlib.Path(job.get("out") or "flow2api-out").expanduser() / (name + ".json")).read_text(encoding="utf-8"))
+        meta = json.loads((pathlib.Path(job.get("out") or DEFAULT_OUT).expanduser() / (name + ".json")).read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return None
     return meta if meta.get("file") and pathlib.Path(meta["file"]).is_file() else None
@@ -849,7 +880,7 @@ def cmd_batch(a):
         return 0
     root, key = load_config()
     if not key:
-        print("Thiếu FLOW2API_API_KEY.", file=sys.stderr); return 2
+        print("Thiếu MEDIA2API_API_KEY.", file=sys.stderr); return 2
     results = [None] * len(jobs)
     log_path = pathlib.Path(a.jobs + ".results.jsonl")
     lock, stop, why = threading.Lock(), threading.Event(), []
@@ -908,7 +939,7 @@ def cmd_batch(a):
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(description="Flow2API: tạo ảnh/video (mỗi lệnh image/video là một lần tạo tính phí)")
+    ap = argparse.ArgumentParser(description="Media2API: tạo ảnh/video (mỗi lệnh image/video là một lần tạo tính phí)")
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("check"); sub.add_parser("models")
 
@@ -921,7 +952,7 @@ def main(argv=None):
         p.add_argument("prompt", nargs="?", default="")
         p.add_argument("--prompt-file"); p.add_argument("--model"); p.add_argument("--aspect")
         p.add_argument("--ref", action="append", help="ảnh tham chiếu (file cục bộ hoặc https), lặp lại theo thứ tự")
-        p.add_argument("--out", default="flow2api-out"); p.add_argument("--name")
+        p.add_argument("--out", default=DEFAULT_OUT); p.add_argument("--name")
         common(p)
         if kind == "image":
             p.add_argument("--size")
@@ -930,7 +961,7 @@ def main(argv=None):
             p.add_argument("--draft", action="store_true", help="Omni 1.2 360p: 1/3 credit, để thử nhanh")
             p.add_argument("--source", help="media_id của video cần nối dài/sửa (mode extend|edit)")
             p.add_argument("--source-project", help="project Flow chứa video nguồn, nếu video không tạo qua server này")
-    p = sub.add_parser("job"); p.add_argument("job_id"); p.add_argument("--out", default="flow2api-out"); p.add_argument("--name"); p.add_argument("--timeout", type=int, default=3600)
+    p = sub.add_parser("job"); p.add_argument("job_id"); p.add_argument("--out", default=DEFAULT_OUT); p.add_argument("--name"); p.add_argument("--timeout", type=int, default=3600)
     p = sub.add_parser("jobs"); p.add_argument("--limit", type=int, default=20)
     p = sub.add_parser("batch"); p.add_argument("jobs"); p.add_argument("--parallel", type=int, default=DEFAULT_PARALLEL, help="số job chạy cùng lúc (mặc định %d)" % DEFAULT_PARALLEL)
     p.add_argument("--force", action="store_true", help="tạo lại cả job đã có kết quả (mặc định bỏ qua để không trả phí hai lần)"); common(p)

@@ -15,19 +15,19 @@ def test_commands_follow_the_server_url(browser_page):
     open_page(page, base + "/manage#skills")
     playwright_api.expect(page.locator("#panelSkills")).to_be_visible()
     assert page.locator("#skillsServerUrl").input_value() == base
-    assert f"FLOW2API_BASE_URL={base}\\n" in command(page, "#skillsCmdKey")
-    assert command(page, "#skillsCmdClaude") == "mkdir -p ~/.claude/skills && unzip -o ~/Downloads/flow2api-skill.zip -d ~/.claude/skills"
+    assert f"MEDIA2API_BASE_URL={base}\\n" in command(page, "#skillsCmdKey")
+    assert command(page, "#skillsCmdClaude") == "mkdir -p ~/.claude/skills && unzip -o ~/Downloads/media2api-skill.zip -d ~/.claude/skills"
     assert "~/.agents/skills" in command(page, "#skillsCmdAgents")
-    assert page.locator("#skillsDownload").get_attribute("href") == "/api/admin/skills/flow2api/download"
+    assert page.locator("#skillsDownload").get_attribute("href") == "/api/admin/skills/media2api/download"
     # A trailing /v1 or slash is not part of the server root the skill expects.
     page.locator("#skillsServerUrl").fill("https://api.example.com/flow/v1/")
-    assert "FLOW2API_BASE_URL=https://api.example.com/flow\\n" in command(page, "#skillsCmdKey")
+    assert "MEDIA2API_BASE_URL=https://api.example.com/flow\\n" in command(page, "#skillsCmdKey")
 
 
-def test_the_tab_offers_only_the_flow2api_skill_and_installs_it_with_npx(browser_page):
+def test_the_tab_offers_only_the_media2api_skill_and_installs_it_with_npx(browser_page):
     page, base = browser_page
     open_page(page, base + "/manage#skills")
-    assert command(page, "#skillsCmdNpx") == "npx skills add sonle0311/media2api --skill flow2api -g -y"
+    assert command(page, "#skillsCmdNpx") == "npx skills add sonle0311/media2api --skill media2api -g -y"
     panel = page.locator("#panelSkills").inner_text()
     assert "gateway-ops" not in panel
     assert page.locator("#panelSkills [data-skills-copy]").evaluate_all("els => els.map(e => e.dataset.skillsCopy)").count("skillsCmdNpx") == 1

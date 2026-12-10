@@ -593,12 +593,12 @@ def test_extension_language_preserves_settings_and_translates_status(browser_pag
 
     page.locator("#saveBtn").click()
     playwright_api.expect(page.locator("#status")).to_have_text(
-        "Enter your Flow2API API key."
+        "Enter your Media2API API key."
     )
     page.locator("#language").select_option("zh-CN")
     assert page.locator("#routeKey").input_value() == "保存"
     playwright_api.expect(page.locator("#status")).to_have_text(
-        "请填写 Flow2API API Key。"
+        "请填写 Media2API API Key。"
     )
     page.locator("#apiKey").fill("local-test-key")
     page.locator("#saveBtn").click()
@@ -728,7 +728,7 @@ def test_integration_guide_tab_copies_complete_instructions_without_secrets(brow
     playwright_api.expect(page.locator("#copyIntegrationGuide")).to_be_enabled()
     guide = page.locator("#integrationGuide").input_value()
     assert base in guide
-    for contract in ("/v1/models", "/v1/chat/completions", "FLOW2API_API_KEY",
+    for contract in ("/v1/models", "/v1/chat/completions", "MEDIA2API_API_KEY",
                      "Authorization: Bearer", "image_url", "reasoning_content",
                      "[DONE]", "generateContent", "inlineData"):
         assert contract in guide

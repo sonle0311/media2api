@@ -4,14 +4,14 @@ Contents: Service, Restart procedure, Reading failures, Accounts and logins, Tes
 
 ## Service
 
-launchd label `com.flow2api.server`; working dir is the repo; interpreter `.venv/bin/python`; port 8000; stdout and stderr go to `logs/server.log`. Health: `GET /health` must answer 200.
+launchd label `com.media2api.server` (it was `com.flow2api.server` until 2026-12-10); working dir is the repo; interpreter `.venv/bin/python`; port 8000; stdout and stderr go to `logs/server.log`. Health: `GET /health` must answer 200. Environment variables are read as `MEDIA2API_<NAME>`, and the old `FLOW2API_<NAME>` is still accepted (`src/core/env.py`).
 
 ## Restart procedure
 
 Run exactly this sequence; do not substitute `bootout`/`unload`.
 
-1. `.venv/bin/python3.11 .agents/skills/flow2api-gateway-ops/scripts/preflight.py`. Exit 1 means requests or jobs are running: **stop and wait**, a restart kills them.
-2. `launchctl kickstart -k gui/$(id -u)/com.flow2api.server`
+1. `.venv/bin/python3.11 .agents/skills/media2api-gateway-ops/scripts/preflight.py`. Exit 1 means requests or jobs are running: **stop and wait**, a restart kills them.
+2. `launchctl kickstart -k gui/$(id -u)/com.media2api.server`
 3. Poll `/health` until 200 (a few seconds), then run `scripts/preflight.py` again to confirm accounts are as before.
 
 ## Reading failures
@@ -30,7 +30,7 @@ Run exactly this sequence; do not substitute `bootout`/`unload`.
 
 - Login state lives in `managed_browser_sessions` (`ready`, `needs_login`, `opening`, `awaiting_login`, `syncing`). `needs_login` means the managed profile is not signed in, whatever cookies the `tokens` row holds.
 - Login is interactive (a Chrome window on the user's desktop). The agent cannot do it and must not try to bypass it: name the account and say where (console `/manage`, the account's browser login button).
-- `FLOW2API_MANUAL_LOGIN_AUTODETECT=0` turns off the automatic hand-off after login.
+- `MEDIA2API_MANUAL_LOGIN_AUTODETECT=0` (old name `FLOW2API_MANUAL_LOGIN_AUTODETECT` also works) turns off the automatic hand-off after login.
 - Profile cookie check (read-only; copy the file first because Chrome locks it): `data/managed_browser_profiles/token-<id>/Default/Cookies`, or `Default/Network/Cookies` on newer Chrome. A signed-in profile has `SID`, `__Secure-1PSID` and `__Secure-3PSID` on `.google.com` (about 30 Google cookies; token 5 after a correct login had 29). A profile with a handful of Google cookies and no `SID` is signed out.
 
 ## Tests

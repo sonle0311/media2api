@@ -12,8 +12,8 @@ from pathlib import Path
 from typing import Optional
 
 SKILLS_ROOT = Path(__file__).resolve().parents[2] / ".agents" / "skills"
-# Only the client skill is meant to be installed elsewhere; flow2api-gateway-ops works on this repository.
-DOWNLOADABLE = ("flow2api",)
+# Only the client skill is meant to be installed elsewhere; media2api-gateway-ops works on this repository.
+DOWNLOADABLE = ("media2api",)
 _SKIPPED_DIRS = {"__pycache__", "evals"}
 _SKIPPED_SUFFIXES = {".pyc", ".pyo"}
 

@@ -1,7 +1,6 @@
 """Token manager for Flow2API with AT auto-refresh"""
 
 import asyncio
-import os
 import hashlib
 import re
 import secrets
@@ -10,6 +9,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, Optional, List
 from ..core.database import Database
 from ..core.config import config
+from ..core.env import get_env
 from ..core.account_tiers import (
     PAYGATE_TIER_NOT_PAID, PAYGATE_TIER_ONE, PAYGATE_TIER_TWO, is_balance_collapse,
 )
@@ -1576,9 +1576,9 @@ class TokenManager:
 
     @staticmethod
     def error_ban_rest() -> Optional[timedelta]:
-        """How long an account switched off by repeated errors rests (FLOW2API_ERROR_BAN_REST_MINUTES, 0 = never)."""
+        """How long an account switched off by repeated errors rests (MEDIA2API_ERROR_BAN_REST_MINUTES, 0 = never)."""
         try:
-            minutes = float(os.environ.get("FLOW2API_ERROR_BAN_REST_MINUTES", DEFAULT_ERROR_BAN_REST_MINUTES))
+            minutes = float(get_env("ERROR_BAN_REST_MINUTES", DEFAULT_ERROR_BAN_REST_MINUTES))
         except ValueError:
             minutes = DEFAULT_ERROR_BAN_REST_MINUTES
         return timedelta(minutes=minutes) if minutes > 0 else None

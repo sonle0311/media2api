@@ -10,7 +10,6 @@ gateway's own address.
 from __future__ import annotations
 
 import asyncio
-import os
 import json
 import re
 import time
@@ -22,6 +21,7 @@ import httpx
 
 from .base import ProgressCallback, Provider, ProviderError
 from .settings import ProviderSettingsStore, validate_base_url
+from ..core.env import get_env
 
 NAME = "muse"
 DEFAULT_BASE_URL = "http://127.0.0.1:18610"
@@ -594,14 +594,15 @@ def validated_settings(changes: Dict[str, Any], current: Dict[str, Any]) -> Dict
 
 
 LOOPBACK_HOSTS = {"127.0.0.1", "localhost", "::1"}
-LOCAL_FOLDER_ENV = "FLOW2API_MUSE2API_DIR"
+LOCAL_FOLDER_ENV = "MUSE2API_DIR"   # read as MEDIA2API_MUSE2API_DIR, or the old FLOW2API_MUSE2API_DIR
 
 
 def local_gateway_folders() -> List[Path]:
     """Where a muse2api installed on this machine usually lives; the environment variable comes first."""
     folders: List[Path] = []
-    if os.environ.get(LOCAL_FOLDER_ENV):
-        folders.append(Path(os.environ[LOCAL_FOLDER_ENV]).expanduser())
+    configured = get_env(LOCAL_FOLDER_ENV)
+    if configured:
+        folders.append(Path(configured).expanduser())
     home = Path.home()
     folders += [Path(__file__).resolve().parents[2].parent / "muse2api", home / "muse2api", home / "Projects" / "muse2api"]
     return folders
@@ -628,6 +629,6 @@ def read_local_key(base_url: str) -> tuple[Path, str]:
             return path, text
     raise ProviderError(
         "No muse2api key file was found (data/api_key in: " + ", ".join(str(folder) for folder in folders)
-        + f"). Set {LOCAL_FOLDER_ENV} to the muse2api folder, or paste the key by hand.",
+        + f"). Set MEDIA2API_{LOCAL_FOLDER_ENV} to the muse2api folder, or paste the key by hand.",
         status_code=404, error_type="invalid_request_error", code="key_file_not_found",
     )

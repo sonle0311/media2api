@@ -1,25 +1,25 @@
 ---
-name: flow2api
-description: Generates images and videos through the user's own Flow2API gateway (Nano Banana / Gemini image, Omni 1.2, Veo 3.1, and Muse image and video from muse.ai when the gateway has Muse on) from any project, one at a time or in large parallel batches, including cheap 360p drafts, start and end frames, video extend and edit. Use when the user asks to "gen ảnh", "tạo ảnh AI", "tạo video AI", make character art, keyframes, storyboards, thumbnails, image edits, image-to-video or reference-to-video, produce dozens of images, or extend or edit a Flow video, or mentions Flow2API, Veo, Omni, nano banana, Muse or muse.ai. Also use to check the gateway connection, see which models a key may use, or recover a job after a dropped connection. Every generation is paid, so never run one the user did not ask for. Not for operating or debugging the gateway server itself (use flow2api-gateway-ops).
+name: media2api
+description: Generates images and videos through the user's own Media2API gateway (Nano Banana / Gemini image, Omni 1.2, Veo 3.1, and Muse image and video from muse.ai when the gateway has Muse on) from any project, one at a time or in large parallel batches, including cheap 360p drafts, start and end frames, video extend and edit. Use when the user asks to "gen ảnh", "tạo ảnh AI", "tạo video AI", make character art, keyframes, storyboards, thumbnails, image edits, image-to-video or reference-to-video, produce dozens of images, or extend or edit a Flow video, or mentions Media2API, Flow2API, Veo, Omni, nano banana, Muse or muse.ai. Also use to check the gateway connection, see which models a key may use, or recover a job after a dropped connection. Every generation is paid, so never run one the user did not ask for. Not for operating or debugging the gateway server itself (use media2api-gateway-ops).
 license: Proprietary
 metadata:
-  project: flow2api
+  project: media2api
 ---
 
-# Flow2API (client)
+# Media2API (client)
 
-Gọi máy chủ Flow2API của người dùng để tạo ảnh và video, từ bất kỳ dự án nào. Một script Python thuần (chỉ thư viện chuẩn, Python 3.9+): `scripts/flow2api.py`. Bảng model và tổ hợp hợp lệ nằm ở `references/contract.json`, sinh trực tiếp từ gateway; script kiểm tra trước khi gửi nên tổ hợp sai bị từ chối miễn phí.
+Gọi máy chủ Media2API của người dùng để tạo ảnh và video, từ bất kỳ dự án nào. Một script Python thuần (chỉ thư viện chuẩn, Python 3.9+): `scripts/media2api.py`. Bảng model và tổ hợp hợp lệ nằm ở `references/contract.json`, sinh trực tiếp từ gateway; script kiểm tra trước khi gửi nên tổ hợp sai bị từ chối miễn phí.
 
 ## Cấu hình
 
-Script đọc `FLOW2API_BASE_URL` (mặc định `http://localhost:8000`, không có `/v1`; giữ tiền tố proxy nếu có) và `FLOW2API_API_KEY` từ môi trường, nếu không có thì từ `~/.config/flow2api/env` (dòng `KEY=value`, quyền 600).
+Script đọc `MEDIA2API_BASE_URL` (mặc định `http://localhost:8000`, không có `/v1`; giữ tiền tố proxy nếu có) và `MEDIA2API_API_KEY` từ môi trường, nếu không có thì từ `~/.config/media2api/env` (dòng `KEY=value`, quyền 600). Tên cũ vẫn được đọc khi tên mới chưa đặt: `FLOW2API_*` và `~/.config/flow2api/env` (tên mới thắng); `check` in file cấu hình đang dùng.
 
-Gateway đứng sau tunnel HTTPS (sandbox chỉ ra được cổng 443)? Đặt `FLOW2API_BASE_URL=https://<hostname>`. Nếu trước hostname có Cloudflare Access, thêm `FLOW2API_EXTRA_HEADERS=CF-Access-Client-Id: <id>; CF-Access-Client-Secret: <secret>` vào cùng file env: script gửi các header đó tới gateway ở mọi request, che giá trị khi in lỗi và không mang chúng sang host khác. `check` chỉ in tên header. Cách dựng tunnel chỉ cho `/v1` và `/health`: `docs/CLOUDFLARE_TUNNEL_VI.md` trong repo.
+Gateway đứng sau tunnel HTTPS (sandbox chỉ ra được cổng 443)? Đặt `MEDIA2API_BASE_URL=https://<hostname>`. Nếu trước hostname có Cloudflare Access, thêm `MEDIA2API_EXTRA_HEADERS=CF-Access-Client-Id: <id>; CF-Access-Client-Secret: <secret>` vào cùng file env: script gửi các header đó tới gateway ở mọi request, che giá trị khi in lỗi và không mang chúng sang host khác. `check` chỉ in tên header. Cách dựng tunnel chỉ cho `/v1` và `/health`: `docs/CLOUDFLARE_TUNNEL_VI.md` trong repo.
 
 **Key là bí mật**: không hỏi key qua chat, không in, không ghi vào file dự án hay tham số lệnh. Nếu `check` báo "CHƯA ĐẶT", bảo người dùng tự chạy trong terminal của họ:
 
 ```bash
-mkdir -p ~/.config/flow2api && printf 'Flow2API key: ' && IFS= read -rs K && printf 'FLOW2API_BASE_URL=http://localhost:8000\nFLOW2API_API_KEY=%s\n' "$K" > ~/.config/flow2api/env && chmod 600 ~/.config/flow2api/env && unset K && echo
+mkdir -p ~/.config/media2api && printf 'Media2API key: ' && IFS= read -rs K && printf 'MEDIA2API_BASE_URL=http://localhost:8000\nMEDIA2API_API_KEY=%s\n' "$K" > ~/.config/media2api/env && chmod 600 ~/.config/media2api/env && unset K && echo
 ```
 
 ## Quy trình chuẩn
@@ -32,7 +32,7 @@ mkdir -p ~/.config/flow2api && printf 'Flow2API key: ' && IFS= read -rs K && pri
 ## Lệnh
 
 ```bash
-S=~/.claude/skills/flow2api/scripts/flow2api.py
+S=~/.claude/skills/media2api/scripts/media2api.py
 python3 $S check                 # miễn phí, chạy đầu tiên
 python3 $S models                # bảng model/mode/aspect/giây/số ảnh
 python3 $S image "prompt" --aspect 9:16 --size 2K --out <thư-mục> --name <tên>
@@ -64,7 +64,7 @@ Server có thể bật thêm Muse, tạo ảnh và video bằng muse.ai (qua c�
 - **Tuỳ chọn duy nhất:** `--aspect` (ảnh 1:1, 16:9, 9:16, 4:3, 3:4; video 16:9, 9:16, 1:1, mặc định ảnh 1:1, video 16:9), video thêm `--duration 5|8|10` (mặc định 5), và `--ref` (ảnh tối đa 4 ảnh tham chiếu; video tối đa 1 ảnh, được dùng làm **khung đầu của clip**). **Tỷ lệ và độ dài chỉ là gợi ý** viết vào prompt cho muse.ai, không đảm bảo: mở file kiểm tra trước khi giao.
 - **Không có:** `--size`, `--mode`, `--draft`, `--source`, extend/edit, `media_id` (script từ chối các cờ đó miễn phí). **Độ phân giải do muse.ai quyết, không chọn được:** ảnh 1:1 đo ba lần đều ra 498×498 px (kể cả khi prompt xin 2048×2048/4K), ảnh 9:16 ra 498×885; video không ảnh ra 1280×720 (16:9) hoặc 720×1280 (9:16), video có ảnh đầu 9:16 ra 704×1264. Ai cần ảnh lớn hay 2K/4K thì dùng Flow. Ảnh lưu `.webp`, video `.mp4`.
 - **Giữ nhân vật bằng ảnh tham chiếu** (một lần thử mỗi loại, ngày 1/12/2026, bảng mẫu một ông lão; đã kiểm lại file kết quả): ảnh giữ rất sát mặt, râu, tóc, trang phục và nét viền; nền do Muse tự vẽ theo phong cách khác nhân vật. **Mọi thứ trong ảnh mẫu đều bị chép sang kết quả, kể cả dấu ✦ Gemini ở góc dưới phải** (thấy ở cả hai ảnh): xoá trước khi dùng. Với video, nhân vật giữ đúng nhưng ảnh tham chiếu là **khung đầu**: clip mở bằng đúng ảnh đó (nền xanh), cắt cứng ở khoảng 0,6 s sang cảnh cận nền vàng; nên chỉ đưa ảnh là khung mở đầu mong muốn, không đưa bảng nhân vật nền phẳng. Video có ảnh đầu đó dài 10,0 s dù yêu cầu 5 s, còn video cùng yêu cầu không ảnh dài đúng 5,0 s: luôn kiểm độ dài.
-- **Phí và tốc độ:** không trừ credit Flow và không vào sổ credit của key, nhưng dùng hạn mức tài khoản muse.ai. Đo một lần ngày 1/12/2026: ảnh 16:9 mất 21–35 s; video 5 s 16:9 mất 81 s, ra 1280×720, đúng 5,0 s, 9 MB. Mỗi con số chỉ là một lần đo. Server chờ video tối đa 900 s. Song song tối đa 2 (`FLOW2API_MAX_PARALLEL_MUSE`), tính riêng với giới hạn của Flow.
+- **Phí và tốc độ:** không trừ credit Flow và không vào sổ credit của key, nhưng dùng hạn mức tài khoản muse.ai. Đo một lần ngày 1/12/2026: ảnh 16:9 mất 21–35 s; video 5 s 16:9 mất 81 s, ra 1280×720, đúng 5,0 s, 9 MB. Mỗi con số chỉ là một lần đo. Server chờ video tối đa 900 s. Song song tối đa 2 (`MEDIA2API_MAX_PARALLEL_MUSE`), tính riêng với giới hạn của Flow.
 - **Lỗi riêng của Muse, báo người dùng và dừng, không thử lại:** `provider_auth_failed` (server chưa có key đúng của cổng muse2api), `provider_unreachable` (cổng muse2api không chạy), `no_account_available` (hết tài khoản muse.ai sẵn sàng, cần đăng nhập lại ở trang Token). `provider_generation_failed` là muse.ai không tạo được: sửa prompt rồi thử lại một lần.
 
 ## Làm nhiều ảnh hoặc video: dùng `batch`, đừng chạy tuần tự
@@ -84,7 +84,7 @@ python3 $S batch jobs.jsonl             # mặc định 3 cùng lúc (--parallel
 - **Dừng sớm**: `credit_budget_exceeded`, `model_not_allowed` hoặc 401 làm cả lô dừng gửi tiếp (mọi job còn lại sẽ lỗi y hệt); script in lý do và số job chưa chạy.
 - **Đừng tăng song song để chạy nhanh hơn.** Ngày 30/11/2026, 282 request trong một giờ (chủ yếu video, 6 cùng lúc) làm Flow trả `UNUSUAL_ACTIVITY_TOO_MUCH_TRAFFIC` và ngắt kết nối; tài khoản bị chặn nhiều giờ. Mặc định 3 cùng lúc (video 3) là mức an toàn và khớp giới hạn mặc định của khóa trên server (3 request đồng thời); vượt mức đó server trả HTTP 429 và script phải chờ `Retry-After`, tối đa 4 lần rồi job báo lỗi (chưa tốn credit). Server còn cho mỗi tài khoản nghỉ ngẫu nhiên 5–10 giây sau mỗi ảnh xong, nên một ảnh có thể chờ thêm vài giây trong hàng đợi: đó là bình thường, đừng gửi lại.
 - **Tự tạm dừng khi Flow chặn**: một job lỗi `UNUSUAL_ACTIVITY` / `TOO_MUCH_TRAFFIC` làm cả lô ngừng gửi job mới 60 giây (gấp đôi nếu còn bị chặn, tối đa 300 giây) rồi mới tiếp tục. Thấy dòng "Flow đang chặn…" thì đừng chạy thêm lô khác song song; để lô hiện tại chạy tiếp.
-- Một job video có thể gửi cùng lô với ảnh; video có giới hạn song song riêng (mặc định 3, đổi bằng `FLOW2API_MAX_PARALLEL_VIDEO`).
+- Một job video có thể gửi cùng lô với ảnh; video có giới hạn song song riêng (mặc định 3, đổi bằng `MEDIA2API_MAX_PARALLEL_VIDEO`).
 
 ## Ảnh tham chiếu: gửi đúng file cũ để server dùng lại
 
@@ -107,7 +107,7 @@ Mỗi ảnh tham chiếu (cả hình đầu/cuối của Frames) phải được
 
 ## Khi gateway đổi
 
-Skill này nằm trong repo `flow2api` (`.agents/skills/flow2api`); `~/.claude/skills/flow2api` là symlink tới đó. Khi gateway thêm hoặc bỏ model, chạy trong repo `.venv/bin/python3.11 .agents/skills/flow2api/scripts/sync_contract.py` để cập nhật `references/contract.json`; test `tests/test_flow2api_skill.py` báo lỗi nếu quên. Đừng sửa tay file đó. Test của chính skill (server giả, miễn phí): `python3 scripts/test_flow2api.py`.
+Skill này nằm trong repo `media2api` (`.agents/skills/media2api`); `~/.claude/skills/media2api` là symlink tới đó. Khi gateway thêm hoặc bỏ model, chạy trong repo `.venv/bin/python3.11 .agents/skills/media2api/scripts/sync_contract.py` để cập nhật `references/contract.json`; test `tests/test_media2api_skill.py` báo lỗi nếu quên. Đừng sửa tay file đó. Test của chính skill (server giả, miễn phí): `python3 scripts/test_media2api.py`.
 
 ## Ảnh AI → SVG (tuỳ chọn)
 

@@ -2,7 +2,7 @@
 
 The browser listens for DevTools on a random loopback port only so that the service can see,
 without attaching, when a tab has reached Flow. It attaches once, after sign-in, to read the
-cookies, then closes the browser. FLOW2API_MANUAL_LOGIN_AUTODETECT=0 turns the port off, and
+cookies, then closes the browser. MEDIA2API_MANUAL_LOGIN_AUTODETECT=0 (the old FLOW2API_ name also works) turns the port off, and
 the hand-off then waits for the user to close the window.
 """
 
@@ -18,6 +18,8 @@ import sys
 import urllib.request
 from pathlib import Path
 from urllib.parse import quote, urlparse
+
+from ..core.env import get_env
 
 
 FLOW_URL = "https://flow.google.com/projects"
@@ -324,7 +326,7 @@ async def launch_manual_browser(profile_path, *, proxy=None, login_hint=None):
         "--no-first-run", "--disable-background-mode", start_url(login_hint),
     ]
     debug_port = None
-    if os.environ.get("FLOW2API_MANUAL_LOGIN_AUTODETECT", "1").strip().lower() not in {"0", "false", "no", "off"}:
+    if get_env("MANUAL_LOGIN_AUTODETECT", "1").strip().lower() not in {"0", "false", "no", "off"}:
         debug_port = _free_port()
         args[-1:-1] = [f"--remote-debugging-port={debug_port}", "--remote-debugging-address=127.0.0.1"]
     if proxy:

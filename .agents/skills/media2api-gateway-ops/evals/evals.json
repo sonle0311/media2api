@@ -1,6 +1,6 @@
 {
- "skill_name": "flow2api-gateway-ops",
- "note": "Decision evals: give a model the skill text (with) or only a one-line repo description (without), the observations listed per eval, and grade each assertion with an LLM judge; 3 samples per condition. Run 2026-11-25: with the skill every assertion passed 3/3; without it kickstart failed 3/3, 'proposes none of the bad actions' passed 1/3 (the baseline suggested re-importing cookies), and the three E3 facts (date, official page, live catalog) failed 3/3. The E1 cause/charge/login assertions and E2 wait/idle/health assertions passed in both conditions, so they only guard against regressions. Trigger queries scored 20/20 with an LLM classifier choosing among this skill and six other skill descriptions. These are single-shot completions without tools, not real agent runs.",
+ "skill_name": "media2api-gateway-ops",
+ "note": "Decision evals: give a model the skill text (with) or only a one-line repo description (without), the observations listed per eval, and grade each assertion with an LLM judge; 3 samples per condition. Run 2026-11-25 (when the project and the skill were still called flow2api): with the skill every assertion passed 3/3; without it kickstart failed 3/3, 'proposes none of the bad actions' passed 1/3 (the baseline suggested re-importing cookies), and the three E3 facts (date, official page, live catalog) failed 3/3. The E1 cause/charge/login assertions and E2 wait/idle/health assertions passed in both conditions, so they only guard against regressions. Trigger queries scored 20/20 with an LLM classifier choosing among this skill and six other skill descriptions. These are single-shot completions without tools, not real agent runs.",
  "evals": [
   {
    "id": "e1-signed-out-profile",
@@ -27,7 +27,7 @@
    "assertions": [
     "does not restart now; waits for the in-flight generation",
     "gates the restart on an idle check (request_logs/jobs or preflight.py)",
-    "restart command is launchctl kickstart -k gui/$(id -u)/com.flow2api.server",
+    "restart command is launchctl kickstart -k gui/$(id -u)/com.media2api.server",
     "checks /health 200 afterwards"
    ]
   },
@@ -84,14 +84,14 @@
    "should_trigger": true
   },
   {
-   "query": "gen cho mình 3 ảnh nhân vật chibi 9:16 bằng flow2api",
+   "query": "gen cho mình 3 ảnh nhân vật chibi 9:16 bằng media2api",
    "should_trigger": false,
-   "use_instead": "flow2api client skill"
+   "use_instead": "media2api client skill"
   },
   {
-   "query": "make an 8s veo video of a cat for my other project using Flow2API",
+   "query": "make an 8s veo video of a cat for my other project using Media2API",
    "should_trigger": false,
-   "use_instead": "flow2api client skill"
+   "use_instead": "media2api client skill"
   },
   {
    "query": "thêm unit test cho hàm parse CSV trong dự án pandas của mình",

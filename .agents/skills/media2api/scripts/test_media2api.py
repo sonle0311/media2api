@@ -1,11 +1,11 @@
 # -*- coding: utf-8 -*-
-"""Tests for flow2api.py. No paid generation: a local fake server answers every request.
-Run: python3 test_flow2api.py   (Python 3.9+, standard library only)"""
+"""Tests for media2api.py. No paid generation: a local fake server answers every request.
+Run: python3 test_media2api.py   (Python 3.9+, standard library only)"""
 import contextlib, io, json, os, pathlib, sys, tempfile, threading, time, unittest, urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
-import flow2api as F
+import media2api as F
 
 PNG = bytes.fromhex("89504e470d0a1a0a0000000d4948445200000001000000010806000000")
 MP4 = b"\x00\x00\x00\x18ftypmp42" + b"\x00" * 16
@@ -146,11 +146,67 @@ class ValidationTests(Base):
         return F.resolve_video(self.contract, *a, **k)
 
     def test_config_strips_v1_and_reads_env(self):
-        os.environ["FLOW2API_BASE_URL"] = "http://x:8000/proxy/v1/"; os.environ["FLOW2API_API_KEY"] = "k"
-        try:
-            self.assertEqual(F.load_config(), ("http://x:8000/proxy", "k"))
-        finally:
-            del os.environ["FLOW2API_BASE_URL"], os.environ["FLOW2API_API_KEY"]
+        self.isolated_config()
+        os.environ["MEDIA2API_BASE_URL"] = "http://x:8000/proxy/v1/"; os.environ["MEDIA2API_API_KEY"] = "k"
+        self.assertEqual(F.load_config(), ("http://x:8000/proxy", "k"))
+
+    def isolated_config(self, new=None, old=None):
+        """Point the config file lookups at temp paths (absent unless content is given) and clear MEDIA2API_/FLOW2API_ variables."""
+        saved = (F.CONF_FILE, F.OLD_CONF_FILE, dict(os.environ))
+        tmp = pathlib.Path(tempfile.mkdtemp())
+        F.CONF_FILE, F.OLD_CONF_FILE = tmp / "new-env", tmp / "old-env"
+        if new is not None:
+            F.CONF_FILE.write_text(new, encoding="utf-8")
+        if old is not None:
+            F.OLD_CONF_FILE.write_text(old, encoding="utf-8")
+        for name in list(os.environ):
+            if name.startswith(("MEDIA2API_", "FLOW2API_")):
+                del os.environ[name]
+
+        def restore():
+            F.CONF_FILE, F.OLD_CONF_FILE = saved[0], saved[1]
+            os.environ.clear(); os.environ.update(saved[2]); F.EXTRA_HEADERS = {}
+        self.addCleanup(restore)
+        return tmp
+
+    def test_new_variable_names_win_and_the_old_names_still_work(self):
+        self.isolated_config()
+        os.environ["FLOW2API_BASE_URL"] = "http://old:1"; os.environ["FLOW2API_API_KEY"] = "old-key"
+        self.assertEqual(F.load_config(), ("http://old:1", "old-key"))
+        os.environ["MEDIA2API_API_KEY"] = "new-key"
+        self.assertEqual(F.load_config(), ("http://old:1", "new-key"))
+        os.environ["FLOW2API_EXTRA_HEADERS"] = "X-Old: value-old-1"
+        F.load_config(); self.assertEqual(F.EXTRA_HEADERS, {"X-Old": "value-old-1"})
+        os.environ["MEDIA2API_EXTRA_HEADERS"] = "X-New: value-new-1"
+        F.load_config(); self.assertEqual(F.EXTRA_HEADERS, {"X-New": "value-new-1"})
+        os.environ["FLOW2API_MAX_PARALLEL_IMAGE"] = "2"
+        self.assertEqual(F._setting("MAX_PARALLEL_IMAGE", {}), "2")
+
+    def test_the_new_config_file_is_preferred_and_the_old_one_is_the_fallback(self):
+        self.isolated_config(new="MEDIA2API_API_KEY=newfile\nMEDIA2API_BASE_URL=http://n:1\n", old="FLOW2API_API_KEY=oldfile\n")
+        self.assertEqual(F.load_config(), ("http://n:1", "newfile"))
+        self.assertEqual(F.config_path(), F.CONF_FILE)
+        self.isolated_config(old="FLOW2API_API_KEY=oldfile\nFLOW2API_BASE_URL=http://o:2\n")
+        self.assertEqual(F.load_config(), ("http://o:2", "oldfile"))
+        self.assertEqual(F.config_path(), F.OLD_CONF_FILE)
+        os.environ["MEDIA2API_API_KEY"] = "from-env"   # the environment beats any file
+        self.assertEqual(F.load_config()[1], "from-env")
+        self.isolated_config()
+        self.assertEqual(F.config_path(), F.CONF_FILE)   # neither file: messages name the new path
+
+    def test_the_output_folder_follows_the_new_name_unless_only_the_old_one_exists(self):
+        here = os.getcwd()
+        work = pathlib.Path(tempfile.mkdtemp())
+        self.addCleanup(os.chdir, here)
+        os.chdir(work)
+        self.assertEqual(F.default_out(), "media2api-out")
+        (work / "flow2api-out").mkdir()
+        self.assertEqual(F.default_out(), "flow2api-out")
+        (work / "media2api-out").mkdir()
+        self.assertEqual(F.default_out(), "media2api-out")
+
+    def test_the_user_agent_names_the_client(self):
+        self.assertTrue(F.USER_AGENT.startswith("media2api-client/"))
 
     def test_image_options_come_from_the_registry(self):
         self.assertEqual(F.validate_image(self.contract, "gemini-3.1-flash-image", "9:16", "2K", 0), {"aspectRatio": "9:16", "imageSize": "2K"})
@@ -378,39 +434,39 @@ class WireTests(Base):
         Fake.reset("ok", kind="video")
         Fake.jobs["job_9"] = 9
         out = io.StringIO()
-        os.environ["FLOW2API_BASE_URL"], os.environ["FLOW2API_API_KEY"] = self.root, KEY
+        os.environ["MEDIA2API_BASE_URL"], os.environ["MEDIA2API_API_KEY"] = self.root, KEY
         try:
             with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
                 self.assertEqual(F.main(["job", "job_9", "--out", self.tmp, "--name", "resumed"]), 0)
         finally:
-            del os.environ["FLOW2API_BASE_URL"], os.environ["FLOW2API_API_KEY"]
+            del os.environ["MEDIA2API_BASE_URL"], os.environ["MEDIA2API_API_KEY"]
         self.assertEqual(json.loads(out.getvalue())["media_id"], "MID123"); self.assertTrue((pathlib.Path(self.tmp) / "resumed.mp4").exists())
 
     def test_dry_run_sends_nothing_and_needs_no_key(self):
         out = io.StringIO()
-        old = (F.CONF_FILE, dict(os.environ))
-        F.CONF_FILE = pathlib.Path(self.tmp) / "none"
-        os.environ.pop("FLOW2API_API_KEY", None); os.environ["FLOW2API_BASE_URL"] = self.root
+        old = (F.CONF_FILE, F.OLD_CONF_FILE, dict(os.environ))
+        F.CONF_FILE = pathlib.Path(self.tmp) / "none"; F.OLD_CONF_FILE = pathlib.Path(self.tmp) / "none-old"
+        os.environ.pop("MEDIA2API_API_KEY", None); os.environ.pop("FLOW2API_API_KEY", None); os.environ["MEDIA2API_BASE_URL"] = self.root
         try:
             with contextlib.redirect_stdout(out):
                 self.assertEqual(F.main(["video", "a frog", "--duration", "3", "--aspect", "portrait", "--dry-run"]), 0)
         finally:
-            F.CONF_FILE = old[0]; os.environ.clear(); os.environ.update(old[1])
+            F.CONF_FILE, F.OLD_CONF_FILE = old[0], old[1]; os.environ.clear(); os.environ.update(old[2])
         doc = json.loads(out.getvalue())
         self.assertEqual((doc["sent"], Fake.calls), (False, []))
         self.assertEqual(doc["request"]["generationConfig"]["videoConfig"], {"durationSeconds": 3, "aspectRatio": "9:16", "mode": "auto"})
 
     def batch(self, jobs, *argv, out=None):
-        """Run `flow2api.py batch` against the fake server; returns (exit code, stdout)."""
+        """Run `media2api.py batch` against the fake server; returns (exit code, stdout)."""
         path = pathlib.Path(self.tmp) / ("jobs-%d.jsonl" % len(list(pathlib.Path(self.tmp).glob("jobs-*.jsonl"))))
         path.write_text("\n".join(json.dumps(dict(j, out=out or self.tmp)) for j in jobs) + "\n", encoding="utf-8")
         text = io.StringIO()
-        os.environ["FLOW2API_BASE_URL"], os.environ["FLOW2API_API_KEY"] = self.root, KEY
+        os.environ["MEDIA2API_BASE_URL"], os.environ["MEDIA2API_API_KEY"] = self.root, KEY
         try:
             with contextlib.redirect_stdout(text):
                 code = F.main(["batch", str(path), *argv])
         finally:
-            del os.environ["FLOW2API_BASE_URL"], os.environ["FLOW2API_API_KEY"]
+            del os.environ["MEDIA2API_BASE_URL"], os.environ["MEDIA2API_API_KEY"]
         return code, text.getvalue(), path
 
     def named(self, prefix, count):
@@ -518,23 +574,23 @@ class WireTests(Base):
 
     def test_check_reports_models_and_job_api(self):
         out = io.StringIO()
-        os.environ["FLOW2API_BASE_URL"], os.environ["FLOW2API_API_KEY"] = self.root, KEY
+        os.environ["MEDIA2API_BASE_URL"], os.environ["MEDIA2API_API_KEY"] = self.root, KEY
         try:
             with contextlib.redirect_stdout(out):
                 self.assertEqual(F.main(["check"]), 0)
         finally:
-            del os.environ["FLOW2API_BASE_URL"], os.environ["FLOW2API_API_KEY"]
+            del os.environ["MEDIA2API_BASE_URL"], os.environ["MEDIA2API_API_KEY"]
         text = out.getvalue()
         self.assertIn("omni-1.2-flash", text); self.assertIn("2027-01-31", text); self.assertIn("job API", text); self.assertNotIn(KEY, text)
 
     def check_text(self, root, key):
         out = io.StringIO()
-        os.environ["FLOW2API_BASE_URL"], os.environ["FLOW2API_API_KEY"] = root, key
+        os.environ["MEDIA2API_BASE_URL"], os.environ["MEDIA2API_API_KEY"] = root, key
         try:
             with contextlib.redirect_stdout(out):
                 code = F.main(["check"])
         finally:
-            del os.environ["FLOW2API_BASE_URL"], os.environ["FLOW2API_API_KEY"]
+            del os.environ["MEDIA2API_BASE_URL"], os.environ["MEDIA2API_API_KEY"]
         return code, out.getvalue()
 
     def test_check_names_why_the_listing_could_not_be_read(self):
@@ -562,7 +618,7 @@ class WireTests(Base):
 
     def test_extra_headers_reach_only_the_gateway_and_never_show_their_values(self):
         secret = "secret-ABCDEFGH"
-        os.environ["FLOW2API_EXTRA_HEADERS"] = "CF-Access-Client-Id: id-12345678.access; CF-Access-Client-Secret: " + secret
+        os.environ["MEDIA2API_EXTRA_HEADERS"] = "CF-Access-Client-Id: id-12345678.access; CF-Access-Client-Secret: " + secret
         try:
             Fake.reset()
             code, text = self.check_text(self.root, KEY)
@@ -584,18 +640,18 @@ class WireTests(Base):
             same = handler.redirect_request(req, None, 302, "Found", {}, "http://gateway.example/v1/models/")
             self.assertIn("Authorization", same.headers); self.assertIn("Cf-access-client-secret", same.headers)
         finally:
-            del os.environ["FLOW2API_EXTRA_HEADERS"]; F.EXTRA_HEADERS = {}
+            del os.environ["MEDIA2API_EXTRA_HEADERS"]; F.EXTRA_HEADERS = {}
 
     def test_malformed_extra_headers_are_refused_without_echoing_them(self):
-        os.environ["FLOW2API_API_KEY"] = KEY
+        os.environ["MEDIA2API_API_KEY"] = KEY
         try:
             for bad in ("Authorization: supersecretvalue", "Bad Name: supersecretvalue", "no-colon-supersecretvalue", "X-Empty:"):
-                os.environ["FLOW2API_EXTRA_HEADERS"] = bad
+                os.environ["MEDIA2API_EXTRA_HEADERS"] = bad
                 with self.assertRaises(SystemExit) as c:
                     F.load_config()
-                self.assertIn("FLOW2API_EXTRA_HEADERS", str(c.exception)); self.assertNotIn("supersecretvalue", str(c.exception))
+                self.assertIn("MEDIA2API_EXTRA_HEADERS", str(c.exception)); self.assertNotIn("supersecretvalue", str(c.exception))
         finally:
-            os.environ.pop("FLOW2API_EXTRA_HEADERS", None); del os.environ["FLOW2API_API_KEY"]; F.EXTRA_HEADERS = {}
+            os.environ.pop("MEDIA2API_EXTRA_HEADERS", None); del os.environ["MEDIA2API_API_KEY"]; F.EXTRA_HEADERS = {}
 
     def test_errors_do_not_leak_the_key(self):
         for scenario in ("422",):

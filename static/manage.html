@@ -938,9 +938,9 @@
         <section id="panelSkills" class="hidden" aria-labelledby="skillsHeading">
             <div class="sr-only">
                 <h2 id="skillsHeading" data-i18n="skills.title">Agent skill</h2>
-                <p data-i18n="skills.description">Install the Flow2API skill so your coding agent can generate images and videos through this server.</p>
+                <p data-i18n="skills.description">Install the Media2API skill so your coding agent can generate images and videos through this server.</p>
             </div>
-            <p class="max-w-3xl text-sm leading-6 text-muted-foreground" data-i18n="skills.intro">A skill is a folder your coding agent loads when you ask for it. The flow2api skill lets the agent check this server, pick a valid model and options, generate images and videos, and recover a job after a dropped connection.</p>
+            <p class="max-w-3xl text-sm leading-6 text-muted-foreground" data-i18n="skills.intro">A skill is a folder your coding agent loads when you ask for it. The media2api skill lets the agent check this server, pick a valid model and options, generate images and videos, and recover a job after a dropped connection.</p>
             <div class="instrument-integration-connection grid gap-5 border-y border-border lg:grid-cols-2 lg:gap-10">
                 <div class="min-w-0 space-y-2">
                     <label for="skillsServerUrl" class="block text-sm font-medium" data-i18n="skills.urlLabel">Server URL</label>
@@ -950,9 +950,9 @@
                 </div>
                 <div class="min-w-0 space-y-2">
                     <h3 class="text-sm font-medium" data-i18n="skills.downloadTitle">Skill package</h3>
-                    <a id="skillsDownload" href="/api/admin/skills/flow2api/download" download="flow2api-skill.zip" class="inline-flex shrink-0 items-center justify-center gap-2 rounded-md bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">
+                    <a id="skillsDownload" href="/api/admin/skills/media2api/download" download="media2api-skill.zip" class="inline-flex shrink-0 items-center justify-center gap-2 rounded-md bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">
                         <svg class="h-4 w-4" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 19h16"/></svg>
-                        <span data-i18n="skills.download">Download flow2api skill (.zip)</span>
+                        <span data-i18n="skills.download">Download media2api skill (.zip)</span>
                     </a>
                     <p class="text-xs leading-5 text-muted-foreground" data-i18n="skills.downloadHelp">Built from this server, so the model table inside matches what it serves. Download it again after you upgrade the server.</p>
                 </div>
@@ -988,7 +988,7 @@
                     <p class="max-w-3xl text-sm leading-6 text-muted-foreground" data-i18n="skills.step2Help">Create a client key for the agent in Settings, Client keys: limit its models and set a monthly credit budget, so a runaway agent cannot spend the whole balance. Then run this in your own terminal and paste the key when asked. Never paste a key into the chat.</p>
                     <div class="space-y-2">
                         <div class="flex flex-wrap items-center justify-between gap-3">
-                            <span class="text-sm font-medium" data-i18n="skills.cmdKey">Save the key (kept in ~/.config/flow2api/env, mode 600)</span>
+                            <span class="text-sm font-medium" data-i18n="skills.cmdKey">Save the key (kept in ~/.config/media2api/env, mode 600)</span>
                             <button type="button" data-skills-copy="skillsCmdKey" class="rounded-md px-2 py-1.5 text-xs font-medium underline underline-offset-4 hover:bg-accent focus-visible:outline focus-visible:outline-2" data-i18n="skills.copy">Copy</button>
                         </div>
                         <pre class="overflow-x-auto whitespace-pre-wrap break-all rounded-md border border-border bg-muted/30 p-4 font-mono text-xs leading-6"><code id="skillsCmdKey"></code></pre>
@@ -1013,7 +1013,7 @@
                             <span class="text-sm font-medium" data-i18n="skills.promptLabel">Prompt for your agent</span>
                             <button type="button" data-skills-copy="skillsPromptExample" class="rounded-md px-2 py-1.5 text-xs font-medium underline underline-offset-4 hover:bg-accent focus-visible:outline focus-visible:outline-2" data-i18n="skills.copy">Copy</button>
                         </div>
-                        <pre class="overflow-x-auto whitespace-pre-wrap break-all rounded-md border border-border bg-muted/30 p-4 font-mono text-xs leading-6"><code id="skillsPromptExample" data-i18n="skills.promptExample">Use the flow2api skill. Run check first. Then make three 9:16 images of a red fox in snow with gemini-3.1-flash-lite-image, and a 3 second 360p draft video from the first one. Use --dry-run first and tell me what it would cost.</code></pre>
+                        <pre class="overflow-x-auto whitespace-pre-wrap break-all rounded-md border border-border bg-muted/30 p-4 font-mono text-xs leading-6"><code id="skillsPromptExample" data-i18n="skills.promptExample">Use the media2api skill. Run check first. Then make three 9:16 images of a red fox in snow with gemini-3.1-flash-lite-image, and a 3 second 360p draft video from the first one. Use --dry-run first and tell me what it would cost.</code></pre>
                     </div>
                     <div class="space-y-2">
                         <div class="flex flex-wrap items-center justify-between gap-3">
@@ -1032,7 +1032,7 @@
             <div class="sr-only">
                 <div class="max-w-2xl">
                     <h2 id="integrationHeading" class="sr-only" data-i18n="integration.title">AI integration guide</h2>
-                    <p class="mt-2 text-sm leading-6 text-muted-foreground" data-i18n="integration.description">Copy these instructions into your coding agent to integrate Flow2API into your tool.</p>
+                    <p class="mt-2 text-sm leading-6 text-muted-foreground" data-i18n="integration.description">Copy these instructions into your coding agent to integrate Media2API into your tool.</p>
                 </div>
 
             </div>

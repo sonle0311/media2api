@@ -13,6 +13,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from .core.config import config
+from .core.env import get_env
 from .core.auth import set_client_key_service
 from .core.database import Database
 from .core.i18n import I18nMiddleware
@@ -352,7 +353,7 @@ async def _fetch_flow_model_table() -> list:
 
 catalog_monitor = CatalogMonitor(
     db, _fetch_flow_model_table, lambda: MODEL_CONFIG, alert_service,
-    interval_hours=float(os.environ.get("FLOW2API_CATALOG_CHECK_HOURS", "24") or 24),
+    interval_hours=float(get_env("CATALOG_CHECK_HOURS", "24") or 24),
 )
 
 # Set dependencies

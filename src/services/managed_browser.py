@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import asyncio
 import json
-import os
 import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -19,6 +18,7 @@ from urllib.parse import unquote, urlparse
 import aiosqlite
 
 from ..core.account_tiers import PAYGATE_TIER_NOT_PAID, tier_from_chip_text
+from ..core.env import get_env
 from .browser_cookie_utils import is_partitioned_cookie, validate_flow_cookie_storage
 
 # A rendered Flow page holds many custom elements; a page still loading holds few.
@@ -244,7 +244,7 @@ class ManagedBrowserService:
             # Chrome then deletes the undecryptable cookies, signing the
             # account out of its own profile.
             options["ignore_default_args"].append("--use-mock-keychain")
-        if os.environ.get("FLOW2API_CHROME_SANDBOX", "").lower() in {"1", "true", "yes", "on"}:
+        if get_env("CHROME_SANDBOX", "").lower() in {"1", "true", "yes", "on"}:
             options["chromium_sandbox"] = True
         channel = read_profile_channel(profile_path) or "chrome"
         try:

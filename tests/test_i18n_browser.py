@@ -238,7 +238,7 @@ def test_login_language_persists_and_failure_restores_button(browser_page):
         page.get_by_text("Invalid username or password", exact=True)
     ).to_be_visible()
     page.locator("[data-language-select]").select_option("zh-CN")
-    assert page.evaluate("localStorage.getItem('flow2api.language')") == "zh-CN"
+    assert page.evaluate("localStorage.getItem('media2api.language')") == "zh-CN"
     page.reload()
     page.wait_for_load_state("networkidle")
     assert page.locator("html").get_attribute("lang") == "zh-CN"
@@ -615,7 +615,7 @@ def test_extension_language_preserves_settings_and_translates_status(browser_pag
 @pytest.mark.parametrize("name", ["login", "manage", "test"])
 def test_vietnamese_selection_persists_and_switches_back(browser_page, name):
     page, base = browser_page
-    page.add_init_script("if (!localStorage.getItem('flow2api.language')) localStorage.setItem('flow2api.language', 'vi-VN')")
+    page.add_init_script("if (!localStorage.getItem('media2api.language')) localStorage.setItem('flow2api.language', 'vi-VN')")  # legacy key is still honoured
     open_page(page, base + "/" + name)
     assert page.locator("html").get_attribute("lang") == "vi"
     selector = page.locator("[data-language-select]")
@@ -633,7 +633,7 @@ def test_vietnamese_selection_persists_and_switches_back(browser_page, name):
         selector.select_option(language)
         assert page.locator(field).input_value() == "Giữ nguyên 保存"
         assert page.evaluate("I18n.locale") == language
-        assert page.evaluate("localStorage.getItem('flow2api.language')") == language
+        assert page.evaluate("localStorage.getItem('media2api.language')") == language
         assert label.inner_text() == catalog[language][source]
     page.reload()
     page.wait_for_load_state("networkidle")

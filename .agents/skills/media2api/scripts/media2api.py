@@ -90,7 +90,7 @@ def _sleep(seconds):
     time.sleep(seconds)
 
 
-class Flow2APIError(Exception):
+class Media2APIError(Exception):
     def __init__(self, msg, status=None, retryable=False, code=None, retry_after=None, after_submit=False):
         super().__init__(msg)
         self.status, self.retryable, self.code, self.retry_after, self.after_submit = status, retryable, code, retry_after, after_submit
@@ -173,12 +173,12 @@ def _aspect(value, default):
 def validate_image(contract, model, aspect, size, nrefs):
     fam = contract.get(model)
     if not fam or fam["type"] != "image":
-        raise Flow2APIError("Unknown image model %r. Choose one of: %s" % (model, ", ".join(k for k, v in contract.items() if v["type"] == "image")))
+        raise Media2APIError("Unknown image model %r. Choose one of: %s" % (model, ", ".join(k for k, v in contract.items() if v["type"] == "image")))
     aspect = _aspect(aspect, fam["defaults"]["aspectRatio"]); size = size or fam["defaults"]["imageSize"]
     for name, value in (("aspectRatio", aspect), ("imageSize", size)):
         allowed = fam["parameters"][name]["values"]
         if value not in allowed:
-            raise Flow2APIError("%s %s not registered for %s (allowed %s)" % (name, value, model, allowed))
+            raise Media2APIError("%s %s not registered for %s (allowed %s)" % (name, value, model, allowed))
     return {"aspectRatio": aspect, "imageSize": size}
 
 
@@ -186,84 +186,84 @@ def resolve_video(contract, model, mode, aspect, duration, nrefs, source):
     """Check a video request against the registry. Returns {model, mode, cfg, variant}; raises before anything is sent."""
     fam = contract.get(model)
     if not fam or fam["type"] != "video":
-        raise Flow2APIError("Unknown video model %r. Choose one of: %s" % (model, ", ".join(k for k, v in contract.items() if v["type"] == "video")))
+        raise Media2APIError("Unknown video model %r. Choose one of: %s" % (model, ", ".join(k for k, v in contract.items() if v["type"] == "video")))
     modes = fam["parameters"]["mode"]["values"]
     if mode is None:
         if source:
-            raise Flow2APIError("--source needs --mode extend or edit")
+            raise Media2APIError("--source needs --mode extend or edit")
         if "auto" in modes:
             mode = "auto"
         elif nrefs and "t2v" in modes:
-            raise Flow2APIError("%s with images needs --mode i2v (first/last frame) or r2v (references)" % model)
+            raise Media2APIError("%s with images needs --mode i2v (first/last frame) or r2v (references)" % model)
         else:
             mode = "t2v"
     if mode not in modes:
-        raise Flow2APIError("mode %s not registered for %s (allowed %s)" % (mode, model, modes))
+        raise Media2APIError("mode %s not registered for %s (allowed %s)" % (mode, model, modes))
     defaults = fam["mode_defaults"][mode]
     if mode == "edit" and not duration:
-        raise Flow2APIError("edit needs --duration <length of the source video in seconds>")
+        raise Media2APIError("edit needs --duration <length of the source video in seconds>")
     aspect = _aspect(aspect, defaults["aspectRatio"]); duration = int(duration or defaults["durationSeconds"])
     variants = [v for v in fam["variants"] if v["mode"] == mode]
     aspects = sorted({v["aspectRatio"] for v in variants})
     if aspect not in aspects:
-        raise Flow2APIError("aspect %s not registered for %s/%s (allowed %s)" % (aspect, model, mode, aspects))
+        raise Media2APIError("aspect %s not registered for %s/%s (allowed %s)" % (aspect, model, mode, aspects))
     durations = sorted({v["durationSeconds"] for v in variants if v["aspectRatio"] == aspect})
     if duration not in durations:
-        raise Flow2APIError("duration %s s not registered for %s/%s/%s (allowed %s)" % (duration, model, mode, aspect, durations))
+        raise Media2APIError("duration %s s not registered for %s/%s/%s (allowed %s)" % (duration, model, mode, aspect, durations))
     variant = next(v for v in variants if v["aspectRatio"] == aspect and v["durationSeconds"] == duration)
     lo, hi = variant["min_images"], variant["max_images"]
     if nrefs < lo or (hi is not None and nrefs > hi):
-        raise Flow2APIError("%s/%s takes %d–%s images, got %d" % (model, mode, lo, "many" if hi is None else hi, nrefs))
+        raise Media2APIError("%s/%s takes %d–%s images, got %d" % (model, mode, lo, "many" if hi is None else hi, nrefs))
     if mode in ("extend", "edit"):
         if not re.fullmatch(r"[A-Za-z0-9_\-:.]+", source or ""):
-            raise Flow2APIError("%s needs --source <Flow media id> (the media_id of an earlier video, not a URL)" % mode)
+            raise Media2APIError("%s needs --source <Flow media id> (the media_id of an earlier video, not a URL)" % mode)
     elif source:
-        raise Flow2APIError("--source only works with --mode extend or edit")
+        raise Media2APIError("--source only works with --mode extend or edit")
     return {"model": model, "mode": mode, "variant": variant["id"], "cfg": {"durationSeconds": duration, "aspectRatio": aspect, "mode": mode}}
 
 
 def resolve_muse(kind, model, aspect, duration, nrefs, mode, size, draft, source):
     """Check a Muse request. Muse takes a ratio (and for video a length) as hints, plus reference images; nothing else."""
     if model != MUSE_MODEL.get(kind):
-        raise Flow2APIError("%s is not a Muse %s model: use %s (muse-chat only answers text)" % (model, kind, MUSE_MODEL.get(kind)))
+        raise Media2APIError("%s is not a Muse %s model: use %s (muse-chat only answers text)" % (model, kind, MUSE_MODEL.get(kind)))
     if mode not in (None, "auto") or source or draft:
-        raise Flow2APIError("Muse has no --mode, --source or --draft (no extend, edit or 360p drafts)")
+        raise Media2APIError("Muse has no --mode, --source or --draft (no extend, edit or 360p drafts)")
     if size:
-        raise Flow2APIError("Muse has no --size; choose --aspect (%s)" % ", ".join(MUSE_RATIOS[kind]))
+        raise Media2APIError("Muse has no --size; choose --aspect (%s)" % ", ".join(MUSE_RATIOS[kind]))
     aspect = _aspect(aspect, MUSE_RATIOS[kind][0])
     if aspect not in MUSE_RATIOS[kind]:
-        raise Flow2APIError("aspect %s not offered by %s (allowed %s)" % (aspect, model, MUSE_RATIOS[kind]))
+        raise Media2APIError("aspect %s not offered by %s (allowed %s)" % (aspect, model, MUSE_RATIOS[kind]))
     cfg = {"aspectRatio": aspect}
     if kind == "video":
         duration = int(duration or MUSE_VIDEO_SECONDS[0])
         if duration not in MUSE_VIDEO_SECONDS:
-            raise Flow2APIError("duration %s s not offered by %s (allowed %s)" % (duration, model, MUSE_VIDEO_SECONDS))
+            raise Media2APIError("duration %s s not offered by %s (allowed %s)" % (duration, model, MUSE_VIDEO_SECONDS))
         cfg["durationSeconds"] = duration
     elif duration:
-        raise Flow2APIError("--duration only applies to video")
+        raise Media2APIError("--duration only applies to video")
     if nrefs > MUSE_MAX_REFS[kind]:
-        raise Flow2APIError("%s takes 0–%d reference images, got %d" % (model, MUSE_MAX_REFS[kind], nrefs))
+        raise Media2APIError("%s takes 0–%d reference images, got %d" % (model, MUSE_MAX_REFS[kind], nrefs))
     return {"model": model, "mode": "auto", "variant": model, "cfg": cfg}
 
 
 def resolve_draft(aspect, duration, nrefs, mode, source):
     """Omni 1.2 360p drafts (a third of the credits) are requested by explicit id, without generationConfig."""
     if mode not in (None, "auto", "i2v") or source:
-        raise Flow2APIError("--draft (360p) only supports generation (mode auto) and frames (mode i2v), not extend/edit")
+        raise Media2APIError("--draft (360p) only supports generation (mode auto) and frames (mode i2v), not extend/edit")
     aspect = _aspect(aspect, "16:9"); duration = int(duration or 8)
     if aspect not in ("16:9", "9:16"):
-        raise Flow2APIError("aspect %s not registered for 360p drafts (allowed ['16:9', '9:16'])" % aspect)
+        raise Media2APIError("aspect %s not registered for 360p drafts (allowed ['16:9', '9:16'])" % aspect)
     if duration not in DRAFT_DURATIONS:
-        raise Flow2APIError("duration %s s not registered for 360p drafts (allowed %s)" % (duration, DRAFT_DURATIONS))
+        raise Media2APIError("duration %s s not registered for 360p drafts (allowed %s)" % (duration, DRAFT_DURATIONS))
     side = "landscape" if aspect == "16:9" else "portrait"
     if mode == "i2v":
         top = 2 if duration <= FRAMES_END_MAX_SECONDS else 1
         if not 1 <= nrefs <= top:
-            raise Flow2APIError("360p frames take 1–%d images (an end frame only up to %d s), got %d" % (top, FRAMES_END_MAX_SECONDS, nrefs))
+            raise Media2APIError("360p frames take 1–%d images (an end frame only up to %d s), got %d" % (top, FRAMES_END_MAX_SECONDS, nrefs))
         model = "%s-360p-i2v-%ds-%s" % (DRAFT_FAMILY, duration, side)
         return {"model": model, "mode": "i2v", "variant": model, "cfg": None}
     if nrefs > DRAFT_MAX_REFS:
-        raise Flow2APIError("360p drafts take 0–%d images, got %d" % (DRAFT_MAX_REFS, nrefs))
+        raise Media2APIError("360p drafts take 0–%d images, got %d" % (DRAFT_MAX_REFS, nrefs))
     model = "%s-360p-%ds-%s" % (DRAFT_FAMILY, duration, side)
     return {"model": model, "mode": "auto", "variant": model, "cfg": None}
 
@@ -274,20 +274,20 @@ def image_part(ref):
         return {"type": "image_url", "image_url": {"url": ref}}
     p = pathlib.Path(ref).expanduser()
     if not p.is_file():
-        raise Flow2APIError("reference image not found: %s" % ref)
+        raise Media2APIError("reference image not found: %s" % ref)
     mime = mimetypes.guess_type(p.name)[0] or ""
     if mime not in ("image/png", "image/jpeg", "image/webp", "image/gif"):
-        raise Flow2APIError("reference must be PNG/JPEG/WebP/GIF: %s" % ref)
+        raise Media2APIError("reference must be PNG/JPEG/WebP/GIF: %s" % ref)
     data = p.read_bytes()
     if len(data) > MAX_REF_BYTES:
-        raise Flow2APIError("reference too large (%d MB > 20 MB): %s" % (len(data) >> 20, ref))
+        raise Media2APIError("reference too large (%d MB > 20 MB): %s" % (len(data) >> 20, ref))
     return {"type": "image_url", "image_url": {"url": "data:%s;base64,%s" % (mime, base64.b64encode(data).decode("ascii"))}}
 
 
 def build_body(kind, prompt, model, refs, cfg, source=None, source_project=None, stream=True):
     """cfg is the generationConfig payload (imageConfig / videoConfig contents), or None for explicit variant ids."""
     if not (prompt or "").strip():
-        raise Flow2APIError("prompt is empty")
+        raise Media2APIError("prompt is empty")
     parts = [image_part(r) for r in refs]
     if source:
         parts.append({"type": "image_url", "image_url": {"url": "extend://" + source + ("?project=" + urllib.parse.quote(source_project, safe="") if source_project else "")}})
@@ -359,11 +359,11 @@ def api_error(status, raw, headers, key, after_submit=False):
     except (TypeError, ValueError):
         retry_after = None
     hint = CODE_HINT.get(code) or HINT.get(status, "")
-    return Flow2APIError("HTTP %d: %s %s" % (status, msg, hint), status, _retryable(status, msg, code), code, retry_after, after_submit)
+    return Media2APIError("HTTP %d: %s %s" % (status, msg, hint), status, _retryable(status, msg, code), code, retry_after, after_submit)
 
 
 def http_json(root, key, method, path, body=None, headers=None, timeout=60, opener=None):
-    """One JSON request. Returns (status, response headers, parsed body); raises Flow2APIError on HTTP errors and network failures."""
+    """One JSON request. Returns (status, response headers, parsed body); raises Media2APIError on HTTP errors and network failures."""
     data = json.dumps(body).encode("utf-8") if body is not None else None
     hdrs = {"User-Agent": USER_AGENT, **EXTRA_HEADERS}
     hdrs.update({"Authorization": "Bearer " + key, "Accept": "application/json"})
@@ -378,7 +378,7 @@ def http_json(root, key, method, path, body=None, headers=None, timeout=60, open
     except urllib.error.HTTPError as e:
         raise api_error(e.code, e.read().decode("utf-8", "replace"), e.headers, key)
     except (urllib.error.URLError, TimeoutError, OSError) as e:
-        raise Flow2APIError("lỗi kết nối: %s" % redact(str(e), key), retryable=False, code="network")
+        raise Media2APIError("lỗi kết nối: %s" % redact(str(e), key), retryable=False, code="network")
 
 
 def with_retries(fn, log, attempts=MAX_BUSY_RETRIES):
@@ -386,7 +386,7 @@ def with_retries(fn, log, attempts=MAX_BUSY_RETRIES):
     for n in range(attempts):
         try:
             return fn()
-        except Flow2APIError as e:
+        except Media2APIError as e:
             if not e.retryable or e.after_submit or n == attempts - 1:
                 raise
             wait = (e.retry_after if e.retry_after is not None else (5, 15, 45)[min(n, 2)])
@@ -411,7 +411,7 @@ def parse_sse(chunks):
         ev = json.loads(data)
         if ev.get("error"):
             e = ev["error"]; m = e.get("message") if isinstance(e, dict) else str(e)
-            raise Flow2APIError("lỗi trong stream: %s" % m, retryable=_retryable(None, m), code=e.get("code") if isinstance(e, dict) else None)
+            raise Media2APIError("lỗi trong stream: %s" % m, retryable=_retryable(None, m), code=e.get("code") if isinstance(e, dict) else None)
         out = []
         for ch in ev.get("choices") or []:
             d = ch.get("delta") or {}
@@ -448,12 +448,12 @@ def post_stream(root, key, body, on_progress, timeout=3600, opener=None):
     except urllib.error.HTTPError as e:
         raise api_error(e.code, e.read().decode("utf-8", "replace"), e.headers, key)
     except (urllib.error.URLError, TimeoutError, OSError) as e:
-        raise Flow2APIError("lỗi kết nối: %s" % redact(str(e), key), code="network")
+        raise Media2APIError("lỗi kết nối: %s" % redact(str(e), key), code="network")
     ctype = resp.headers.get("Content-Type", "")
     if "text/event-stream" not in ctype:   # server answered without streaming
         j = json.loads(resp.read().decode("utf-8"))
         if j.get("error"):
-            raise Flow2APIError(_error_message(200, json.dumps(j)), retryable=_retryable(None, str(j["error"])))
+            raise Media2APIError(_error_message(200, json.dumps(j)), retryable=_retryable(None, str(j["error"])))
         return j["choices"][0]["message"]["content"], None
     content, mid, saw_done = "", None, False
     for kind, val in parse_sse(iter(lambda: resp.read1(8192) if hasattr(resp, "read1") else resp.read(8192), b"")):
@@ -466,9 +466,9 @@ def post_stream(root, key, body, on_progress, timeout=3600, opener=None):
         elif kind == "done":
             saw_done = True
     if not saw_done:
-        raise Flow2APIError("stream kết thúc trước [DONE]; kiểm tra kết quả trên máy chủ trước khi gửi lại")
+        raise Media2APIError("stream kết thúc trước [DONE]; kiểm tra kết quả trên máy chủ trước khi gửi lại")
     if not content.strip():
-        raise Flow2APIError("không có nội dung media cuối")
+        raise Media2APIError("không có nội dung media cuối")
     return content, mid
 
 
@@ -485,8 +485,8 @@ def job_failure(doc):
     err = doc.get("error") or {}
     msg, code = str(err.get("message") or "job failed"), err.get("code")
     if code == "server_restarted":
-        return Flow2APIError("job %s bị dừng vì server khởi động lại; credit có thể đã bị trừ: xem `jobs` hoặc trang quản trị trước khi gửi lại" % doc.get("id"), code=code, after_submit=True)
-    return Flow2APIError("job lỗi: %s%s" % (msg, " (%s)" % code if code else ""), err.get("status_code"), _retryable(None, msg, code), code, after_submit=True)
+        return Media2APIError("job %s bị dừng vì server khởi động lại; credit có thể đã bị trừ: xem `jobs` hoặc trang quản trị trước khi gửi lại" % doc.get("id"), code=code, after_submit=True)
+    return Media2APIError("job lỗi: %s%s" % (msg, " (%s)" % code if code else ""), err.get("status_code"), _retryable(None, msg, code), code, after_submit=True)
 
 
 def job_content(doc):
@@ -502,7 +502,7 @@ def poll_job(root, key, job_id, log, timeout=3600):
         try:
             _, headers, doc = http_json(root, key, "GET", "/v1/jobs/" + urllib.parse.quote(job_id), timeout=60)
             misses = 0
-        except Flow2APIError as e:
+        except Media2APIError as e:
             if e.code != "network" or misses >= 4:   # polling only reads, so a flaky connection is safe to ride out
                 raise
             misses += 1; headers, doc = {}, {"status": last}; _sleep(POLL_SECONDS[0] * misses)
@@ -514,9 +514,9 @@ def poll_job(root, key, job_id, log, timeout=3600):
         if status == "failed":
             raise job_failure(doc)
         if status == "canceled":
-            raise Flow2APIError("job %s đã bị huỷ" % job_id)
+            raise Media2APIError("job %s đã bị huỷ" % job_id)
         if time.monotonic() - start > timeout:
-            raise Flow2APIError("quá thời gian chờ; job %s vẫn có thể đang chạy trên server, lấy kết quả sau bằng: media2api.py job %s" % (job_id, job_id))
+            raise Media2APIError("quá thời gian chờ; job %s vẫn có thể đang chạy trên server, lấy kết quả sau bằng: media2api.py job %s" % (job_id, job_id))
         _sleep(poll_delay(headers))
 
 
@@ -527,7 +527,7 @@ def run_job(root, key, body, log, timeout, on_submit=None):
     def submit():
         try:
             return http_json(root, key, "POST", "/v1/jobs", body, {"Idempotency-Key": idem})
-        except Flow2APIError as e:
+        except Media2APIError as e:
             if e.code == "network":
                 e.retryable = True   # the same Idempotency-Key makes a repeated POST return the first job
             raise
@@ -541,7 +541,7 @@ def run_job(root, key, body, log, timeout, on_submit=None):
     try:
         doc = poll_job(root, key, job_id, log, timeout)
     except KeyboardInterrupt:
-        raise Flow2APIError("đã dừng chờ; job %s vẫn chạy trên server, lấy kết quả bằng: media2api.py job %s" % (job_id, job_id))
+        raise Media2APIError("đã dừng chờ; job %s vẫn chạy trên server, lấy kết quả bằng: media2api.py job %s" % (job_id, job_id))
     return job_content(doc), None, job_id
 
 
@@ -558,18 +558,18 @@ def extract_media(content):
     m = re.search(r"<video\b[^>]*\bsrc\s*=\s*(['\"])(.*?)\1", content, re.I | re.S)
     if m:
         return "video", m.group(2), mid
-    raise Flow2APIError("không tìm thấy media trong kết quả: %s" % content[:300])
+    raise Media2APIError("không tìm thấy media trong kết quả: %s" % content[:300])
 
 
 def safe_url(url, root):
     if url.startswith("data:"):
         if not re.match(r"^data:image/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$", url) or len(url) > 30_000_000:
-            raise Flow2APIError("data URI không hợp lệ")
+            raise Media2APIError("data URI không hợp lệ")
         return url
     full = urllib.parse.urljoin(root + "/", url)
     p = urllib.parse.urlparse(full)
     if p.scheme not in ("http", "https"):
-        raise Flow2APIError("scheme không cho phép: %s" % p.scheme)
+        raise Media2APIError("scheme không cho phép: %s" % p.scheme)
     return full
 
 
@@ -622,7 +622,7 @@ def generate(kind, body, out_dir, name, root, key, quiet=False, transport="auto"
         if transport != "stream":
             try:
                 return run_job(root, key, body, log, timeout, note_job)
-            except Flow2APIError as e:
+            except Media2APIError as e:
                 if e.status != 404 or transport == "jobs":
                     raise
                 log("server chưa có /v1/jobs; dùng streaming (không có Idempotency-Key)")
@@ -634,7 +634,7 @@ def generate(kind, body, out_dir, name, root, key, quiet=False, transport="auto"
             try:
                 content, mid, job_id = attempt()
                 break
-            except Flow2APIError as e:
+            except Media2APIError as e:
                 if not (e.retryable and e.after_submit) or n == MAX_CAPTCHA_RETRIES:
                     raise
                 wait = (5, 15, 45)[min(n, 2)] * random.uniform(0.8, 1.3)
@@ -646,12 +646,12 @@ def generate(kind, body, out_dir, name, root, key, quiet=False, transport="auto"
 # ---------------- listing / preflight ----------------
 def fetch_listing(root, key, errors=None):
     """{id: description} for every model this key can see (concrete ids and families); {} when the server cannot be asked.
-    Pass a list as `errors` to receive the Flow2APIError that stopped the read."""
+    Pass a list as `errors` to receive the Media2APIError that stopped the read."""
     out = {}
     for path in ("/v1/models", "/v1/models/aliases"):
         try:
             _, _, j = http_json(root, key, "GET", path, timeout=20)
-        except Flow2APIError as e:
+        except Media2APIError as e:
             if errors is not None:
                 errors.append(e)
             return {}
@@ -721,7 +721,7 @@ def cmd_check(a):
         print("  %-24s %s" % (mid, "có (Muse)" if mid in listing else "KHÔNG (server tắt Muse hoặc key không được phép; Flow vẫn dùng bình thường)"))
     try:
         http_json(root, key, "GET", "/v1/jobs?limit=1", timeout=20); print("job API (/v1/jobs): có (an toàn khi mất kết nối, có Idempotency-Key)")
-    except Flow2APIError as e:
+    except Media2APIError as e:
         print("job API (/v1/jobs): %s" % ("chưa có, sẽ dùng streaming" if e.status == 404 else str(e)))
     return 0
 
@@ -757,7 +757,7 @@ def cmd_models(a):
 
 
 def plan_request(j, contract):
-    """Validate one job dict and build its request. Returns (kind, body, info); raises Flow2APIError before any network call."""
+    """Validate one job dict and build its request. Returns (kind, body, info); raises Media2APIError before any network call."""
     kind = j.get("kind", "image")
     refs = j.get("ref") or []
     if str(j.get("model") or "").startswith("muse-"):
@@ -809,7 +809,7 @@ def cmd_gen(a, kind):
     if a.dry_run:
         try:
             _, body, plan = plan_request(j, load_contract())
-        except Flow2APIError as e:
+        except Media2APIError as e:
             print("LỖI: " + str(e), file=sys.stderr); return 1
         print(json.dumps({"dry_run": True, "sent": False, "plan": {k: v for k, v in plan.items() if k != "cfg"}, "request": _printable(body)}, ensure_ascii=False, indent=1)); return 0
     root, key = load_config()
@@ -817,7 +817,7 @@ def cmd_gen(a, kind):
         print("Thiếu MEDIA2API_API_KEY (môi trường hoặc %s)." % CONF_FILE, file=sys.stderr); return 2
     try:
         meta = run_one(j, root, key, transport=a.transport, timeout=a.timeout)
-    except Flow2APIError as e:
+    except Media2APIError as e:
         print("LỖI: " + redact(str(e), key), file=sys.stderr); return 1
     print(json.dumps(meta, ensure_ascii=False, indent=1)); return 0
 
@@ -830,7 +830,7 @@ def cmd_job(a):
     try:
         doc = poll_job(root, key, a.job_id, lambda s: print("  … " + s, file=sys.stderr, flush=True), a.timeout)
         meta = save_media(job_content(doc), out_dir, a.name or a.job_id, root, key, {"model": doc.get("model"), "job_id": a.job_id, "prompt": None})
-    except Flow2APIError as e:
+    except Media2APIError as e:
         print("LỖI: " + redact(str(e), key), file=sys.stderr); return 1
     print(json.dumps(meta, ensure_ascii=False, indent=1)); return 0
 
@@ -841,7 +841,7 @@ def cmd_jobs(a):
         print("Thiếu MEDIA2API_API_KEY.", file=sys.stderr); return 2
     try:
         _, _, j = http_json(root, key, "GET", "/v1/jobs?limit=%d" % a.limit)
-    except Flow2APIError as e:
+    except Media2APIError as e:
         print("LỖI: " + redact(str(e), key), file=sys.stderr); return 1
     for d in (j or {}).get("data", []):
         print("%s  %-9s %s  %s" % (d.get("id"), d.get("status"), d.get("model"), time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(d["created"])) if d.get("created") else ""))
@@ -869,7 +869,7 @@ def cmd_batch(a):
     for n, j in enumerate(jobs, 1):   # validate everything before sending anything
         try:
             plan_request(j, contract)
-        except (Flow2APIError, KeyError) as e:
+        except (Media2APIError, KeyError) as e:
             print("LỖI ở job #%d (%s): %s. Chưa gửi gì." % (n, j.get("name") or "không có name", e), file=sys.stderr); return 1
     todo = [i for i, j in enumerate(jobs) if a.force or not already_done(j)]
     unnamed = sum(1 for j in jobs if not j.get("name"))

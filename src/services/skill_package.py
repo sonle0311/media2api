@@ -1,4 +1,4 @@
-"""The flow2api client skill as a zip, built from the copy that ships with this server.
+"""The media2api client skill as a zip, built from the copy that ships with this server.
 
 Agents on other machines install it from the console (Agent skill tab). Building it on request
 keeps the model table inside (references/contract.json) the same as the one this server serves.

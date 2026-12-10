@@ -1,4 +1,4 @@
-"""Load balancing module for Flow2API"""
+"""Load balancing module for Media2API"""
 
 import asyncio
 import random

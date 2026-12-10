@@ -1,26 +1,29 @@
-name: flow2api-vps
+name: media2api-vps
 
+# Variables are MEDIA2API_*. A .env.vps written before the rename (FLOW2API_*) still works: each
+# value falls back to the old name. Data volumes moved from flow2api-vps_*; docker/setup_vps.py
+# copies them once (the old volumes are kept).
 services:
-  flow2api-vps:
+  media2api-vps:
     init: true
     platform: linux/amd64
     build:
       context: .
       dockerfile: Dockerfile.vps
-    image: flow2api:vps
+    image: media2api:vps
     ports:
-      - "${FLOW2API_BIND_ADDRESS:-127.0.0.1}:${FLOW2API_PORT:-8000}:8000"
+      - "${MEDIA2API_BIND_ADDRESS:-${FLOW2API_BIND_ADDRESS:-127.0.0.1}}:${MEDIA2API_PORT:-${FLOW2API_PORT:-8000}}:8000"
     volumes:
-      - flow2api-vps-data:/app/data
-      - flow2api-vps-tmp:/app/tmp
+      - media2api-vps-data:/app/data
+      - media2api-vps-tmp:/app/tmp
     environment:
-      FLOW2API_INITIAL_ADMIN_USERNAME: ${FLOW2API_INITIAL_ADMIN_USERNAME:-admin}
-      FLOW2API_INITIAL_ADMIN_PASSWORD: ${FLOW2API_INITIAL_ADMIN_PASSWORD:?Run the VPS setup script to generate initial credentials}
-      FLOW2API_INITIAL_API_KEY: ${FLOW2API_INITIAL_API_KEY:?Run the VPS setup script to generate initial credentials}
-      FLOW2API_DESKTOP_ENABLED: "true"
-      FLOW2API_NOVNC_ROOT: /usr/share/novnc
-      FLOW2API_CHROME_SANDBOX: "true"
-      FORWARDED_ALLOW_IPS: ${FLOW2API_TRUSTED_PROXY_IPS:-127.0.0.1}
+      MEDIA2API_INITIAL_ADMIN_USERNAME: ${MEDIA2API_INITIAL_ADMIN_USERNAME:-${FLOW2API_INITIAL_ADMIN_USERNAME:-admin}}
+      MEDIA2API_INITIAL_ADMIN_PASSWORD: ${MEDIA2API_INITIAL_ADMIN_PASSWORD:-${FLOW2API_INITIAL_ADMIN_PASSWORD:?Run the VPS setup script to generate initial credentials}}
+      MEDIA2API_INITIAL_API_KEY: ${MEDIA2API_INITIAL_API_KEY:-${FLOW2API_INITIAL_API_KEY:?Run the VPS setup script to generate initial credentials}}
+      MEDIA2API_DESKTOP_ENABLED: "true"
+      MEDIA2API_NOVNC_ROOT: /usr/share/novnc
+      MEDIA2API_CHROME_SANDBOX: "true"
+      FORWARDED_ALLOW_IPS: ${MEDIA2API_TRUSTED_PROXY_IPS:-${FLOW2API_TRUSTED_PROXY_IPS:-127.0.0.1}}
       DISPLAY: :99
       XVFB_SCREEN: ${XVFB_SCREEN:-1440x900x24}
       ALLOW_DOCKER_HEADED_CAPTCHA: "true"
@@ -41,5 +44,5 @@ services:
     restart: unless-stopped
 
 volumes:
-  flow2api-vps-data:
-  flow2api-vps-tmp:
+  media2api-vps-data:
+  media2api-vps-tmp:

@@ -73,7 +73,7 @@ class RecaptchaFallbackTests(unittest.IsolatedAsyncioTestCase):
         ])
         # The hidden placeholder is removed with its widget, so nothing is left behind.
         self.assertEqual(await self.page.locator("iframe").count(), 0)
-        self.assertEqual(await self.page.locator("[data-flow2api-recaptcha]").count(), 0)
+        self.assertEqual(await self.page.locator("[data-media2api-recaptcha]").count(), 0)
 
     async def test_widget_timeout_cleans_container_and_reports_failure(self):
         result = await self.run_script("""() => {
@@ -86,7 +86,7 @@ class RecaptchaFallbackTests(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(result["ok"])
         self.assertIn("execute timeout", result["error"])
         self.assertEqual(await self.page.locator("iframe").count(), 0)
-        self.assertEqual(await self.page.locator("[data-flow2api-recaptcha]").count(), 0)
+        self.assertEqual(await self.page.locator("[data-media2api-recaptcha]").count(), 0)
 
     async def test_v3_execute_without_render_remains_supported(self):
         result = await self.run_script("""() => {

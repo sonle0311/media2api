@@ -19,6 +19,7 @@ from src.services.client_keys import (
     KEY_PREFIX,
     ClientKeyService,
     ClientLimitExceeded,
+    hash_key,
 )
 
 
@@ -56,6 +57,18 @@ class ClientKeyServiceTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.service.authenticate(secret).name, "acme")
         self.assertIsNone(self.service.authenticate(secret + "x"))
         self.assertIsNone(self.service.authenticate("sk-other-key"))
+
+    async def test_keys_issued_before_the_rename_still_authenticate(self):
+        legacy = "sk-flow-issued-before-the-rename"
+        with sqlite3.connect(self.db_path) as conn:
+            conn.execute(
+                "INSERT INTO client_keys (name, key_hash, key_prefix, created_at) VALUES (?, ?, ?, 'now')",
+                ("legacy", hash_key(legacy), legacy[:12]),
+            )
+        restarted = ClientKeyService(self.db, clock=self.clock)
+        await restarted.initialize()
+        self.assertEqual(restarted.authenticate(legacy).name, "legacy")
+        self.assertIsNone(restarted.authenticate("sk-flow-unknown"))
 
     async def test_keys_survive_a_restart(self):
         key_id, secret = await self.make("persisted", 5, 2)

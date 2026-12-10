@@ -3,7 +3,7 @@
  * small counts next to the names. */
 (() => {
     'use strict';
-    const STORAGE_KEY = 'flow2api.providerTab';
+    const STORAGE_KEY = 'media2api.providerTab';
     const STYLE = `
 .provider-tabs{display:flex;gap:.25rem;border-bottom:1px solid var(--c-line);margin-bottom:1.25rem;overflow-x:auto}
 .provider-tabs [role=tab]{display:inline-flex;align-items:center;gap:.5rem;padding:.65rem 1rem;margin-bottom:-1px;font-size:.875rem;font-weight:500;color:inherit;opacity:.65;background:none;border:0;border-bottom:2px solid transparent;border-radius:0;cursor:pointer;white-space:nowrap}

@@ -1,4 +1,4 @@
-"""Token manager for Flow2API with AT auto-refresh"""
+"""Token manager for Media2API with AT auto-refresh"""
 
 import asyncio
 import hashlib

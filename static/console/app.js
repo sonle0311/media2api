@@ -3,7 +3,8 @@ import {ApiError, loadApiKey, loadHealth, loadReference, setLanguage, signOut} f
 import {h, mountStudio} from './studio.js';
 
 const LANGUAGES = ['vi', 'en', 'zh-CN'];
-const STORAGE_KEY = 'flow2api.language'; // Shared with the classic pages.
+const STORAGE_KEY = 'media2api.language'; // Shared with the classic pages.
+const LEGACY_STORAGE_KEY = 'flow2api.language'; // read when the new key is not set yet
 const REFRESH_MS = 30000;
 let catalog = {};
 let language = 'en';
@@ -12,7 +13,7 @@ let lastRefresh = 0;
 
 function preferredLanguage() {
     let saved = '';
-    try { saved = localStorage.getItem(STORAGE_KEY) || ''; } catch (_) { /* Storage is optional. */ }
+    try { saved = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(LEGACY_STORAGE_KEY) || ''; } catch (_) { /* Storage is optional. */ }
     const wanted = [saved, ...(navigator.languages || [navigator.language || ''])];
     for (const value of wanted) {
         const lower = String(value).toLowerCase();

@@ -46,7 +46,7 @@ if [ "${ALLOW_DOCKER_HEADED_CAPTCHA:-true}" = "true" ] || [ "${ALLOW_DOCKER_HEAD
     fluxbox >/tmp/fluxbox.log 2>&1 &
 fi
 
-echo "[entrypoint] starting flow2api (headed browser mode)"
+echo "[entrypoint] starting media2api (headed browser mode)"
 if [ -n "${BROWSER_EXECUTABLE_PATH:-}" ] && [ -x "${BROWSER_EXECUTABLE_PATH}" ]; then
     echo "[entrypoint] browser executable: ${BROWSER_EXECUTABLE_PATH}"
     "${BROWSER_EXECUTABLE_PATH}" --version || true

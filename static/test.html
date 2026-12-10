@@ -915,17 +915,17 @@ function renderResult(content) {
   const apiKeyInput = document.getElementById("apiKey");
   if (!baseUrlInput.value) baseUrlInput.value = window.location.origin;
   try {
-    if (!apiKeyInput.value) apiKeyInput.value = localStorage.getItem('flow2api.test.apiKey') || '';
-    baseUrlInput.value = localStorage.getItem('flow2api.test.baseUrl') || window.location.origin;
+    if (!apiKeyInput.value) apiKeyInput.value = localStorage.getItem('media2api.test.apiKey') || localStorage.getItem('flow2api.test.apiKey') || '';
+    baseUrlInput.value = localStorage.getItem('media2api.test.baseUrl') || localStorage.getItem('flow2api.test.baseUrl') || window.location.origin;
   } catch (_) { /* Testing remains usable when browser storage is disabled. */ }
   apiKeyInput.addEventListener('input', () => {
     try {
-      if (apiKeyInput.value) localStorage.setItem('flow2api.test.apiKey', apiKeyInput.value);
-      else localStorage.removeItem('flow2api.test.apiKey');
+      if (apiKeyInput.value) localStorage.setItem('media2api.test.apiKey', apiKeyInput.value);
+      else { localStorage.removeItem('media2api.test.apiKey'); localStorage.removeItem('flow2api.test.apiKey'); }
     } catch (_) { /* Optional persistence. */ }
   });
   baseUrlInput.addEventListener('change', () => {
-    try { localStorage.setItem('flow2api.test.baseUrl', baseUrlInput.value.trim()); } catch (_) { /* Optional persistence. */ }
+    try { localStorage.setItem('media2api.test.baseUrl', baseUrlInput.value.trim()); } catch (_) { /* Optional persistence. */ }
   });
   baseUrlInput.addEventListener("change", loadModels);
   apiKeyInput.addEventListener("change", loadModels);

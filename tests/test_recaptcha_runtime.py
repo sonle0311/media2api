@@ -184,7 +184,7 @@ const input = JSON.parse(require('fs').readFileSync(0, 'utf8'));
         self.run_contract(
             r"""
             globalThis.targets = [];
-            globalThis.__flow2apiTrustedRecaptchaExecute = () => Promise.resolve('  ');
+            globalThis.__media2apiTrustedRecaptchaExecute = () => Promise.resolve('  ');
             globalThis.grecaptcha = { enterprise: {
               execute(target, options) {
                 if (this !== grecaptcha.enterprise || options.action !== 'IMAGE_GENERATION') throw Error('changed execute context');
@@ -225,7 +225,7 @@ const input = JSON.parse(require('fs').readFileSync(0, 'utf8'));
     def test_trusted_capture_can_succeed_without_public_action_guard(self):
         self.run_contract(
             r"""
-            globalThis.__flow2apiTrustedRecaptchaExecute = () => Promise.resolve('captcha');
+            globalThis.__media2apiTrustedRecaptchaExecute = () => Promise.resolve('captcha');
             globalThis.grecaptcha = { enterprise: {
               execute() { throw Error('extension_hijack_detected'); },
               render() { throw Error('public render was attempted'); }
@@ -237,7 +237,7 @@ const input = JSON.parse(require('fs').readFileSync(0, 'utf8'));
     def test_hung_strategies_leave_render_within_total_budget(self):
         self.run_contract(
             r"""
-            globalThis.__flow2apiTrustedRecaptchaExecute = () => new Promise(() => {});
+            globalThis.__media2apiTrustedRecaptchaExecute = () => new Promise(() => {});
             globalThis.grecaptcha = { enterprise: {
               execute(target) { return target === 7 ? Promise.resolve('captcha') : new Promise(() => {}); },
               render() { return 7; }
@@ -254,7 +254,7 @@ const input = JSON.parse(require('fs').readFileSync(0, 'utf8'));
     def test_late_captured_success_survives_failed_fallbacks(self):
         self.run_contract(
             r"""
-            globalThis.__flow2apiTrustedRecaptchaExecute = () => new Promise(
+            globalThis.__media2apiTrustedRecaptchaExecute = () => new Promise(
               resolve => setTimeout(() => resolve(' captcha '), 300)
             );
             globalThis.grecaptcha = { enterprise: {
@@ -273,7 +273,7 @@ const input = JSON.parse(require('fs').readFileSync(0, 'utf8'));
         self.run_contract(
             r"""
             globalThis.renders = 0;
-            globalThis.__flow2apiTrustedRecaptchaExecute = () => new Promise(
+            globalThis.__media2apiTrustedRecaptchaExecute = () => new Promise(
               resolve => setTimeout(() => resolve('captcha'), 300)
             );
             globalThis.grecaptcha = { enterprise: {
@@ -291,7 +291,7 @@ const input = JSON.parse(require('fs').readFileSync(0, 'utf8'));
     def test_late_direct_success_survives_render_failure(self):
         self.run_contract(
             r"""
-            globalThis.__flow2apiTrustedRecaptchaExecute = () => new Promise(() => {});
+            globalThis.__media2apiTrustedRecaptchaExecute = () => new Promise(() => {});
             globalThis.grecaptcha = { enterprise: {
               execute(target) {
                 if (target === 7) return Promise.reject(new Error('widget unavailable'));
@@ -310,7 +310,7 @@ const input = JSON.parse(require('fs').readFileSync(0, 'utf8'));
     def test_all_pending_strategies_obey_total_timeout_and_clean_container(self):
         self.run_contract(
             r"""
-            globalThis.__flow2apiTrustedRecaptchaExecute = () => new Promise(() => {});
+            globalThis.__media2apiTrustedRecaptchaExecute = () => new Promise(() => {});
             globalThis.grecaptcha = { enterprise: {
               execute() { return new Promise(() => {}); },
               render() { return 7; }
@@ -327,7 +327,7 @@ const input = JSON.parse(require('fs').readFileSync(0, 'utf8'));
     def test_late_rejection_does_not_break_successful_fallback(self):
         self.run_contract(
             r"""
-            globalThis.__flow2apiTrustedRecaptchaExecute = () => new Promise(
+            globalThis.__media2apiTrustedRecaptchaExecute = () => new Promise(
               (resolve, reject) => setTimeout(() => reject(new Error('late capture failure')), 300)
             );
             globalThis.grecaptcha = { enterprise: {
@@ -342,7 +342,7 @@ const input = JSON.parse(require('fs').readFileSync(0, 'utf8'));
     def test_failures_preserve_each_strategy_error_and_clean_container(self):
         self.run_contract(
             r"""
-            globalThis.__flow2apiTrustedRecaptchaExecute = () => { throw Error('capture failed'); };
+            globalThis.__media2apiTrustedRecaptchaExecute = () => { throw Error('capture failed'); };
             globalThis.grecaptcha = { enterprise: {
               execute(target) { return Promise.reject(new Error(target === 7 ? 'widget failed' : 'direct failed')); },
               render() { return 7; }

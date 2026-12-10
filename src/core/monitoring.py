@@ -1,4 +1,4 @@
-"""Prometheus monitoring helpers for Flow2API."""
+"""Prometheus monitoring helpers for Media2API."""
 
 from __future__ import annotations
 
@@ -133,224 +133,224 @@ async def _probe_remote_browser_health(
 MAIN_REGISTRY = CollectorRegistry(auto_describe=True)
 
 MAIN_UP = Gauge(
-    "flow2api_up",
+    "media2api_up",
     "Whether the Media2API service process is running.",
     registry=MAIN_REGISTRY,
 )
 MAIN_PROCESS_START_TIME = Gauge(
-    "flow2api_process_start_time_seconds",
+    "media2api_process_start_time_seconds",
     "Media2API process start time since unix epoch in seconds.",
     registry=MAIN_REGISTRY,
 )
 GENERATION_REQUESTS_TOTAL = Counter(
-    "flow2api_generation_requests_total",
-    "Logical generation request outcomes handled by Flow2API.",
+    "media2api_generation_requests_total",
+    "Logical generation request outcomes handled by Media2API.",
     ["generation_type", "result"],
     registry=MAIN_REGISTRY,
 )
 GENERATION_DURATION_SECONDS = Histogram(
-    "flow2api_generation_duration_seconds",
+    "media2api_generation_duration_seconds",
     "Generation request duration in seconds.",
     ["generation_type", "result"],
     buckets=(0.1, 0.3, 0.5, 1, 2, 5, 10, 30, 60, 120, 300, 600, 1800),
     registry=MAIN_REGISTRY,
 )
 TOKEN_REFRESH_TOTAL = Counter(
-    "flow2api_token_refresh_total",
+    "media2api_token_refresh_total",
     "Token refresh attempts grouped by kind and result.",
     ["kind", "result"],
     registry=MAIN_REGISTRY,
 )
 TOKENS_TOTAL = Gauge(
-    "flow2api_tokens_total",
+    "media2api_tokens_total",
     "Total number of configured tokens.",
     registry=MAIN_REGISTRY,
 )
 TOKENS_ACTIVE = Gauge(
-    "flow2api_tokens_active",
+    "media2api_tokens_active",
     "Number of active tokens.",
     registry=MAIN_REGISTRY,
 )
 TOKENS_INACTIVE = Gauge(
-    "flow2api_tokens_inactive",
+    "media2api_tokens_inactive",
     "Number of inactive tokens.",
     registry=MAIN_REGISTRY,
 )
 TOKENS_MISSING_AT = Gauge(
-    "flow2api_tokens_missing_at",
+    "media2api_tokens_missing_at",
     "Number of tokens without an access token.",
     registry=MAIN_REGISTRY,
 )
 TOKENS_EXPIRED = Gauge(
-    "flow2api_tokens_expired",
+    "media2api_tokens_expired",
     "Number of tokens whose access token is already expired.",
     registry=MAIN_REGISTRY,
 )
 TOKENS_EXPIRING_SOON = Gauge(
-    "flow2api_tokens_expiring_within_hour",
+    "media2api_tokens_expiring_within_hour",
     "Number of tokens whose access token will expire within the next hour.",
     registry=MAIN_REGISTRY,
 )
 TOKENS_BANNED_429 = Gauge(
-    "flow2api_tokens_banned_429",
+    "media2api_tokens_banned_429",
     "Number of tokens currently disabled because of 429 rate limit bans.",
     registry=MAIN_REGISTRY,
 )
 TOKENS_CREDITS_TOTAL = Gauge(
-    "flow2api_token_credits_total",
+    "media2api_token_credits_total",
     "Sum of credits across all tokens.",
     registry=MAIN_REGISTRY,
 )
 ACTIVE_TOKENS_CREDITS_TOTAL = Gauge(
-    "flow2api_active_token_credits_total",
+    "media2api_active_token_credits_total",
     "Sum of credits across active tokens.",
     registry=MAIN_REGISTRY,
 )
 TOKENS_ERROR_TOTAL = Gauge(
-    "flow2api_token_error_total",
+    "media2api_token_error_total",
     "Sum of historical token errors across all tokens.",
     registry=MAIN_REGISTRY,
 )
 TOKENS_TODAY_ERROR_TOTAL = Gauge(
-    "flow2api_token_today_error_total",
+    "media2api_token_today_error_total",
     "Sum of today's token errors across all tokens.",
     registry=MAIN_REGISTRY,
 )
 IMAGE_INFLIGHT_TOTAL = Gauge(
-    "flow2api_image_inflight_total",
+    "media2api_image_inflight_total",
     "Total in-flight image requests tracked by the concurrency manager.",
     registry=MAIN_REGISTRY,
 )
 VIDEO_INFLIGHT_TOTAL = Gauge(
-    "flow2api_video_inflight_total",
+    "media2api_video_inflight_total",
     "Total in-flight video requests tracked by the concurrency manager.",
     registry=MAIN_REGISTRY,
 )
 DASHBOARD_TOTAL_IMAGES = Gauge(
-    "flow2api_dashboard_total_images",
+    "media2api_dashboard_total_images",
     "Dashboard total image count from persisted token statistics.",
     registry=MAIN_REGISTRY,
 )
 DASHBOARD_TOTAL_VIDEOS = Gauge(
-    "flow2api_dashboard_total_videos",
+    "media2api_dashboard_total_videos",
     "Dashboard total video count from persisted token statistics.",
     registry=MAIN_REGISTRY,
 )
 DASHBOARD_TOTAL_ERRORS = Gauge(
-    "flow2api_dashboard_total_errors",
+    "media2api_dashboard_total_errors",
     "Dashboard total error count from persisted token statistics.",
     registry=MAIN_REGISTRY,
 )
 DASHBOARD_TODAY_IMAGES = Gauge(
-    "flow2api_dashboard_today_images",
+    "media2api_dashboard_today_images",
     "Dashboard today image count from persisted token statistics.",
     registry=MAIN_REGISTRY,
 )
 DASHBOARD_TODAY_VIDEOS = Gauge(
-    "flow2api_dashboard_today_videos",
+    "media2api_dashboard_today_videos",
     "Dashboard today video count from persisted token statistics.",
     registry=MAIN_REGISTRY,
 )
 DASHBOARD_TODAY_ERRORS = Gauge(
-    "flow2api_dashboard_today_errors",
+    "media2api_dashboard_today_errors",
     "Dashboard today error count from persisted token statistics.",
     registry=MAIN_REGISTRY,
 )
 REMOTE_BROWSER_CONFIGURED = Gauge(
-    "flow2api_remote_browser_configured",
+    "media2api_remote_browser_configured",
     "Whether remote_browser mode has a target base URL configured.",
     registry=MAIN_REGISTRY,
 )
 REMOTE_BROWSER_TARGET_UP = Gauge(
-    "flow2api_remote_browser_target_up",
+    "media2api_remote_browser_target_up",
     "Whether the configured remote_browser target responded successfully.",
     registry=MAIN_REGISTRY,
 )
 REMOTE_BROWSER_TARGET_LATENCY_SECONDS = Gauge(
-    "flow2api_remote_browser_target_latency_seconds",
+    "media2api_remote_browser_target_latency_seconds",
     "Probe latency of the configured remote_browser target in seconds.",
     registry=MAIN_REGISTRY,
 )
 TOKEN_ACTIVE = Gauge(
-    "flow2api_token_active",
+    "media2api_token_active",
     "Whether a token is active.",
     ["token_id"],
     registry=MAIN_REGISTRY,
 )
 TOKEN_AT_EXPIRES_TIMESTAMP = Gauge(
-    "flow2api_token_at_expires_timestamp_seconds",
+    "media2api_token_at_expires_timestamp_seconds",
     "AT expiration time for a token since unix epoch in seconds.",
     ["token_id"],
     registry=MAIN_REGISTRY,
 )
 TOKEN_EXPIRED = Gauge(
-    "flow2api_token_expired",
+    "media2api_token_expired",
     "Whether a token access token is expired.",
     ["token_id"],
     registry=MAIN_REGISTRY,
 )
 TOKEN_EXPIRING_SOON = Gauge(
-    "flow2api_token_expiring_within_hour",
+    "media2api_token_expiring_within_hour",
     "Whether a token access token will expire within the next hour.",
     ["token_id"],
     registry=MAIN_REGISTRY,
 )
 TOKEN_MISSING_AT = Gauge(
-    "flow2api_token_missing_at",
+    "media2api_token_missing_at",
     "Whether a token is missing an access token.",
     ["token_id"],
     registry=MAIN_REGISTRY,
 )
 TOKEN_BANNED = Gauge(
-    "flow2api_token_banned",
+    "media2api_token_banned",
     "Whether a token is banned.",
     ["token_id", "reason"],
     registry=MAIN_REGISTRY,
 )
 TOKEN_CREDITS = Gauge(
-    "flow2api_token_credits",
+    "media2api_token_credits",
     "Current credits for a token.",
     ["token_id"],
     registry=MAIN_REGISTRY,
 )
 TOKEN_ERROR_TOTAL = Gauge(
-    "flow2api_token_error_count",
+    "media2api_token_error_count",
     "Historical total error count for a token.",
     ["token_id"],
     registry=MAIN_REGISTRY,
 )
 TOKEN_TODAY_ERROR_TOTAL = Gauge(
-    "flow2api_token_today_error_count",
+    "media2api_token_today_error_count",
     "Today's error count for a token.",
     ["token_id"],
     registry=MAIN_REGISTRY,
 )
 TOKEN_CONSECUTIVE_ERROR_TOTAL = Gauge(
-    "flow2api_token_consecutive_error_count",
+    "media2api_token_consecutive_error_count",
     "Current consecutive error count for a token.",
     ["token_id"],
     registry=MAIN_REGISTRY,
 )
 TOKEN_LAST_USED_TIMESTAMP = Gauge(
-    "flow2api_token_last_used_timestamp_seconds",
+    "media2api_token_last_used_timestamp_seconds",
     "Last-used timestamp for a token since unix epoch in seconds.",
     ["token_id"],
     registry=MAIN_REGISTRY,
 )
 TOKEN_LAST_ERROR_TIMESTAMP = Gauge(
-    "flow2api_token_last_error_timestamp_seconds",
+    "media2api_token_last_error_timestamp_seconds",
     "Last-error timestamp for a token since unix epoch in seconds.",
     ["token_id"],
     registry=MAIN_REGISTRY,
 )
 TOKEN_IMAGE_INFLIGHT = Gauge(
-    "flow2api_token_image_inflight",
+    "media2api_token_image_inflight",
     "Current in-flight image requests for a token.",
     ["token_id"],
     registry=MAIN_REGISTRY,
 )
 TOKEN_VIDEO_INFLIGHT = Gauge(
-    "flow2api_token_video_inflight",
+    "media2api_token_video_inflight",
     "Current in-flight video requests for a token.",
     ["token_id"],
     registry=MAIN_REGISTRY,

@@ -23,7 +23,8 @@ from ..core.env import get_env
 
 
 FLOW_URL = "https://flow.google.com/projects"
-_CHANNEL_FILE = ".flow2api-browser.json"
+_CHANNEL_FILE = ".media2api-browser.json"
+_LEGACY_CHANNEL_FILE = ".flow2api-browser.json"  # written by versions before the rename; still read
 
 
 def find_browser(preferred_channel=None):
@@ -53,12 +54,14 @@ def find_browser(preferred_channel=None):
 
 
 def read_profile_channel(profile_path):
-    try:
-        value = json.loads((Path(profile_path) / _CHANNEL_FILE).read_text(encoding="utf-8"))
-        channel = value.get("channel")
-        return channel if channel in {"chrome", "msedge"} else None
-    except (OSError, ValueError, AttributeError):
-        return None
+    for name in (_CHANNEL_FILE, _LEGACY_CHANNEL_FILE):
+        try:
+            value = json.loads((Path(profile_path) / name).read_text(encoding="utf-8"))
+            channel = value.get("channel")
+            return channel if channel in {"chrome", "msedge"} else None
+        except (OSError, ValueError, AttributeError):
+            continue
+    return None
 
 
 _SESSION_COOKIES = {"SID", "__Secure-1PSID", "__Secure-3PSID"}

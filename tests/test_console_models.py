@@ -153,7 +153,7 @@ def test_body_carries_references_only_where_the_variant_accepts_them(tmp_path):
         assert len(images) == (rules["maxImages"] if rules["images"] else 0)
         assert (content if isinstance(content, str) else content[0]["text"]) == "hi"
         assert "AAAAAAAA" not in item["json"] and "AAAAAAAA" not in item["curl"]
-        assert "$FLOW2API_API_KEY" in item["curl"] and "/v1/chat/completions" in item["curl"]
+        assert "$MEDIA2API_API_KEY" in item["curl"] and "/v1/chat/completions" in item["curl"]
 
 
 def test_count_is_capped_by_reported_capacity(tmp_path):

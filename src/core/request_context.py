@@ -7,7 +7,7 @@ from contextvars import ContextVar
 from typing import Optional
 
 # The client API key that made the request; 0 means the master key or no key.
-client_key_id_var: ContextVar[int] = ContextVar("flow2api_client_key_id", default=0)
+client_key_id_var: ContextVar[int] = ContextVar("media2api_client_key_id", default=0)
 
 # The job that this task is running, when the request came through /v1/jobs.
-job_id_var: ContextVar[Optional[str]] = ContextVar("flow2api_job_id", default=None)
+job_id_var: ContextVar[Optional[str]] = ContextVar("media2api_job_id", default=None)

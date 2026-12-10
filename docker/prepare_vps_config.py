@@ -10,20 +10,25 @@ import tempfile
 from pathlib import Path
 
 
+def _setting(environ, name, default=""):
+    """MEDIA2API_<name>, else the old FLOW2API_<name> (a container started from an older .env.vps)."""
+    return environ.get("MEDIA2API_" + name) or environ.get("FLOW2API_" + name) or default
+
+
 def _secret(environ, name):
-    value = environ.get(name, "")
+    value = _setting(environ, name)
     if len(value) < 16 or not value.isprintable() or value != value.strip():
-        raise ValueError(f"{name} must contain at least 16 printable characters without surrounding spaces")
+        raise ValueError(f"MEDIA2API_{name} must contain at least 16 printable characters without surrounding spaces")
     return value
 
 
 def prepare_config(example_path, target_path, environ=None):
     environ = os.environ if environ is None else environ
-    password = _secret(environ, "FLOW2API_INITIAL_ADMIN_PASSWORD")
-    api_key = _secret(environ, "FLOW2API_INITIAL_API_KEY")
-    username = environ.get("FLOW2API_INITIAL_ADMIN_USERNAME", "admin")
+    password = _secret(environ, "INITIAL_ADMIN_PASSWORD")
+    api_key = _secret(environ, "INITIAL_API_KEY")
+    username = _setting(environ, "INITIAL_ADMIN_USERNAME", "admin")
     if not username or len(username) > 128 or not username.isprintable() or username != username.strip():
-        raise ValueError("FLOW2API_INITIAL_ADMIN_USERNAME must be a nonempty printable username")
+        raise ValueError("MEDIA2API_INITIAL_ADMIN_USERNAME must be a nonempty printable username")
     replacements = {
         "global": {"admin_username": username, "admin_password": password, "api_key": api_key},
         "server": {"host": "0.0.0.0", "port": 8000},

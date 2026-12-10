@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "Flow2API Captcha Worker",
+  "name": "Media2API Captcha Worker",
   "version": "1.0.0",
-  "description": "Generate Google Labs reCAPTCHA Enterprise tokens for Flow2API.",
+  "description": "Generate Google Labs reCAPTCHA Enterprise tokens for Media2API.",
   "permissions": [
     "storage",
     "tabs",

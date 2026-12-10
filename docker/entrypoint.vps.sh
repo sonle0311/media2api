@@ -54,7 +54,7 @@ if [[ "$ready" != "true" ]]; then
     exit 1
 fi
 
-fluxbox >/tmp/flow2api-fluxbox.log 2>&1 &
+fluxbox >/tmp/media2api-fluxbox.log 2>&1 &
 children+=("$!")
 x11vnc -display "$DISPLAY" -localhost -rfbport 5900 -forever -shared -nopw -quiet -noxdamage &
 children+=("$!")

@@ -2,7 +2,8 @@
 (() => {
     'use strict';
 
-    const storageKey = 'flow2api.language';
+    const storageKey = 'media2api.language';
+    const legacyStorageKey = 'flow2api.language'; // read once so a saved choice survives the rename
     const supported = ['zh-CN', 'en', 'vi'];
     const messages = Object.fromEntries(supported.map(language => [language, Object.create(null)]));
     const errorMessages = Object.fromEntries(supported.map(language => [language, Object.create(null)]));
@@ -29,7 +30,7 @@
 
     function preferredLanguage() {
         try {
-            const saved = normalize(localStorage.getItem(storageKey));
+            const saved = normalize(localStorage.getItem(storageKey) || localStorage.getItem(legacyStorageKey));
             if (saved) return saved;
         } catch (_) { /* Storage can be disabled by the browser. */ }
         for (const language of navigator.languages || [navigator.language]) {

@@ -21,15 +21,17 @@ Luật `path` trong cấu hình tunnel chỉ chuyển tiếp `^/(v1/|health$)`. 
 ```bash
 brew install cloudflared
 cloudflared tunnel login                         # mở trình duyệt; chọn ĐÚNG zone chứa hostname (chứng chỉ gắn với một zone)
-cloudflared tunnel create flow2api               # in ra <TUNNEL_ID>
-cloudflared tunnel route dns flow2api flow.<domain-của-bạn>   # xem dòng "Added CNAME ..." phải đúng hostname; nếu thấy hostname.<zone-khác> thì đã chọn nhầm zone: xoá bản ghi đó và tạo tay CNAME trong đúng zone trỏ tới <TUNNEL_ID>.cfargotunnel.com (Proxied)
+cloudflared tunnel create media2api             # in ra <TUNNEL_ID>
+cloudflared tunnel route dns media2api flow.<domain-của-bạn>   # xem dòng "Added CNAME ..." phải đúng hostname; nếu thấy hostname.<zone-khác> thì đã chọn nhầm zone: xoá bản ghi đó và tạo tay CNAME trong đúng zone trỏ tới <TUNNEL_ID>.cfargotunnel.com (Proxied)
 cp docs/cloudflared.example.yml ~/.cloudflared/config.yml   # sửa <TUNNEL_ID>, <USER>, hostname
 cloudflared tunnel ingress validate
-cloudflared tunnel run flow2api                  # thử chạy; Ctrl+C để dừng
+cloudflared tunnel run media2api                # thử chạy; Ctrl+C để dừng
 cloudflared service install                      # LaunchAgent của người dùng (không sudo); chỉ chạy khi đã đăng nhập máy
-# Plist sinh ra thiếu tham số: thêm "tunnel", "run", "flow2api" vào ProgramArguments của
+# Plist sinh ra thiếu tham số: thêm "tunnel", "run", "media2api" vào ProgramArguments của
 # ~/Library/LaunchAgents/com.cloudflare.cloudflared.plist, rồi launchctl bootout/bootstrap lại.
 ```
+
+Tên tunnel chỉ là nhãn. `cloudflared` không có lệnh đổi tên một tunnel đã tạo; tunnel dựng trước khi dự án đổi tên vẫn có thể tên `flow2api` và chạy bình thường (thay `media2api` bằng tên đó trong các lệnh trên).
 
 Dùng tunnel có tên và domain cố định. Quick tunnel `trycloudflare.com` đổi URL mỗi lần chạy lại.
 
@@ -67,6 +69,6 @@ Script gửi các header này tới gateway ở mọi request, che giá trị tr
 
 ```bash
 cloudflared service uninstall
-cloudflared tunnel delete flow2api
+cloudflared tunnel delete media2api
 ```
 Rồi xoá bản ghi CNAME `flow` trong DNS của Cloudflare.

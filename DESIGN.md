@@ -1,4 +1,4 @@
-# Instrument — Flow2API
+# Instrument — Media2API
 
 Approved direction: A Instrument. User confirmation on2026-11-11: “Chọn A nhé, áp dụng thiết kế Instrument cho toàn bộ Flow2API giúp tôi, giữ đầy đủ các tính năng hiện tại.”
 

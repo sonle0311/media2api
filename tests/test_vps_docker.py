@@ -23,9 +23,9 @@ def config_module():
 
 def credentials(**updates):
     return {
-        "FLOW2API_INITIAL_ADMIN_PASSWORD": 'private-password-"with-quote',
-        "FLOW2API_INITIAL_API_KEY": "private-api-key-1234567890",
-        "FLOW2API_INITIAL_ADMIN_USERNAME": "operator",
+        "MEDIA2API_INITIAL_ADMIN_PASSWORD": 'private-password-"with-quote',
+        "MEDIA2API_INITIAL_API_KEY": "private-api-key-1234567890",
+        "MEDIA2API_INITIAL_ADMIN_USERNAME": "operator",
         **updates,
     }
 
@@ -35,8 +35,8 @@ def test_generated_config_uses_initial_credentials_and_keeps_other_settings(tmp_
     config_module().prepare_config(ROOT / "config/setting_example.toml", target, credentials())
     with target.open("rb") as handle:
         config = tomli.load(handle)
-    assert config["global"]["admin_password"] == credentials()["FLOW2API_INITIAL_ADMIN_PASSWORD"]
-    assert config["global"]["api_key"] == credentials()["FLOW2API_INITIAL_API_KEY"]
+    assert config["global"]["admin_password"] == credentials()["MEDIA2API_INITIAL_ADMIN_PASSWORD"]
+    assert config["global"]["api_key"] == credentials()["MEDIA2API_INITIAL_API_KEY"]
     assert config["global"]["admin_username"] == "operator"
     assert config["server"] == {"host": "0.0.0.0", "port": 8000, "default_language": "zh-CN"}
     assert config["flow"]["labs_base_url"] == "https://flow.google.com"
@@ -45,10 +45,10 @@ def test_generated_config_uses_initial_credentials_and_keeps_other_settings(tmp_
 
 
 @pytest.mark.parametrize("name,value", [
-    ("FLOW2API_INITIAL_ADMIN_PASSWORD", ""),
-    ("FLOW2API_INITIAL_ADMIN_PASSWORD", "admin"),
-    ("FLOW2API_INITIAL_API_KEY", "han1234"),
-    ("FLOW2API_INITIAL_API_KEY", "private-key-with\nline-break"),
+    ("MEDIA2API_INITIAL_ADMIN_PASSWORD", ""),
+    ("MEDIA2API_INITIAL_ADMIN_PASSWORD", "admin"),
+    ("MEDIA2API_INITIAL_API_KEY", "han1234"),
+    ("MEDIA2API_INITIAL_API_KEY", "private-key-with\nline-break"),
 ])
 def test_invalid_initial_secrets_do_not_create_or_replace_config(tmp_path, name, value):
     target = tmp_path / "setting.toml"
@@ -66,7 +66,7 @@ def test_regeneration_does_not_read_a_local_config_or_print_secrets(tmp_path, ca
     config_module().prepare_config(ROOT / "config/setting_example.toml", target, credentials())
     assert "LOCAL-WORKSTATION-SECRET" not in target.read_text(encoding="utf-8")
     output = capsys.readouterr()
-    assert credentials()["FLOW2API_INITIAL_API_KEY"] not in output.out + output.err
+    assert credentials()["MEDIA2API_INITIAL_API_KEY"] not in output.out + output.err
 
 
 def test_seccomp_permits_chrome_namespaces_without_allowing_everything():
@@ -81,10 +81,23 @@ def test_vps_runtime_uses_nonroot_named_volumes_and_only_the_app_port():
     dockerfile = (ROOT / "Dockerfile.vps").read_text(encoding="utf-8")
     assert "USER app" in dockerfile
     assert "google-chrome-stable" in dockerfile
-    assert "FLOW2API_DESKTOP_ENABLED" in compose
+    assert "MEDIA2API_DESKTOP_ENABLED" in compose
     assert "127.0.0.1" in compose
     assert ":5900" not in compose and ":6080" not in compose
-    assert "flow2api-vps-data:/app/data" in compose
-    assert "flow2api-vps-tmp:/app/tmp" in compose
+    assert "media2api-vps-data:/app/data" in compose
+    assert "media2api-vps-tmp:/app/tmp" in compose
     assert "privileged:" not in compose
     assert "SYS_ADMIN" not in compose
+
+
+def test_a_container_started_from_an_old_env_file_still_gets_its_credentials(tmp_path):
+    target = tmp_path / "setting.toml"
+    old_names = {
+        "FLOW2API_INITIAL_ADMIN_PASSWORD": "old-password-1234567890",
+        "FLOW2API_INITIAL_API_KEY": "old-api-key-1234567890",
+    }
+    config_module().prepare_config(ROOT / "config/setting_example.toml", target, old_names)
+    with target.open("rb") as handle:
+        config = tomli.load(handle)
+    assert config["global"]["admin_password"] == "old-password-1234567890"
+    assert config["global"]["api_key"] == "old-api-key-1234567890"

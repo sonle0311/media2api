@@ -3780,7 +3780,7 @@ class GenerationHandler:
             "id": f"chatcmpl-{int(time.time())}",
             "object": "chat.completion.chunk",
             "created": int(time.time()),
-            "model": "flow2api",
+            "model": "media2api",
             "choices": [{"index": 0, "delta": {}, "finish_reason": finish_reason}],
         }
 
@@ -3831,7 +3831,7 @@ class GenerationHandler:
             "id": f"chatcmpl-{int(time.time())}",
             "object": "chat.completion",
             "created": int(time.time()),
-            "model": "flow2api",
+            "model": "media2api",
             "choices": [
                 {
                 "index": 0,

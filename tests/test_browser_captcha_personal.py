@@ -159,7 +159,7 @@ class BrowserCaptchaPersonalTests(unittest.IsolatedAsyncioTestCase):
 
     def test_trusted_recaptcha_hook_captures_bound_original_execute(self):
         self.assertIn(
-            "__flow2apiTrustedRecaptchaExecute",
+            "__media2apiTrustedRecaptchaExecute",
             PERSONAL_TRUSTED_RECAPTCHA_HOOK_SOURCE,
         )
         self.assertIn("Function.prototype.bind", PERSONAL_TRUSTED_RECAPTCHA_HOOK_SOURCE)
@@ -1005,7 +1005,7 @@ class BrowserCaptchaPersonalTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result, {"ok": True})
         self.assertEqual(connection.connect_count, 1)
         self.assertEqual(connection.register_count, 1)
-        self.assertTrue(getattr(connection, "_flow2api_send_patched", False))
+        self.assertTrue(getattr(connection, "_media2api_send_patched", False))
 
 
 if __name__ == "__main__":

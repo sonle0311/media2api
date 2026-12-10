@@ -46,7 +46,7 @@ from .browser_cookie_utils import (
     normalize_cookie_storage_text,
 )
 
-# flow2api 缺少的配置常量和函数，内联定义
+# media2api 缺少的配置常量和函数，内联定义
 TOKEN_POOL_SIZE_MAX = 500
 PERSONAL_POOL_MAX_TOTAL_RESIDENT_TABS = 50
 
@@ -985,7 +985,7 @@ def _is_nodriver_connection_closed(connection_instance) -> bool:
 def _patch_nodriver_connection_instance(connection_instance):
     """在连接实例级别收口 websocket.send 的后台异常。"""
     if not connection_instance or getattr(
-        connection_instance, "_flow2api_send_patched", False
+        connection_instance, "_media2api_send_patched", False
     ):
         return
     if (
@@ -1069,7 +1069,7 @@ def _patch_nodriver_connection_instance(connection_instance):
         return await transaction
 
     connection_instance.send = types.MethodType(patched_send, connection_instance)
-    connection_instance._flow2api_send_patched = True
+    connection_instance._media2api_send_patched = True
 
 
 def _patch_nodriver_browser_instance(browser_instance):
@@ -1081,7 +1081,7 @@ def _patch_nodriver_browser_instance(browser_instance):
     for target in list(getattr(browser_instance, "targets", []) or []):
         _patch_nodriver_connection_instance(target)
 
-    if getattr(browser_instance, "_flow2api_update_targets_patched", False):
+    if getattr(browser_instance, "_media2api_update_targets_patched", False):
         return
 
     original_update_targets = browser_instance.update_targets
@@ -1094,7 +1094,7 @@ def _patch_nodriver_browser_instance(browser_instance):
         except Exception as e:
                 if _is_runtime_disconnect_error(e):
                     try:
-                        setattr(self, "_flow2api_runtime_disconnected", True)
+                        setattr(self, "_media2api_runtime_disconnected", True)
                     except Exception:
                         pass
                     try:
@@ -1116,7 +1116,7 @@ def _patch_nodriver_browser_instance(browser_instance):
         for target in list(getattr(self, "targets", []) or []):
             _patch_nodriver_connection_instance(target)
         try:
-            setattr(self, "_flow2api_runtime_disconnected", False)
+            setattr(self, "_media2api_runtime_disconnected", False)
         except Exception:
             pass
         return result
@@ -1124,7 +1124,7 @@ def _patch_nodriver_browser_instance(browser_instance):
     browser_instance.update_targets = types.MethodType(
         patched_update_targets, browser_instance
     )
-    browser_instance._flow2api_update_targets_patched = True
+    browser_instance._media2api_update_targets_patched = True
 
 
 def _patch_nodriver_runtime(browser_instance=None):
@@ -2597,7 +2597,7 @@ class BrowserCaptchaService:
             return False
         try:
             if self.browser.stopped or getattr(
-                self.browser, "_flow2api_runtime_disconnected", False
+                self.browser, "_media2api_runtime_disconnected", False
             ):
                 return False
         except Exception:
@@ -2955,7 +2955,7 @@ class BrowserCaptchaService:
         if not self.browser:
             self._invalidate_browser_health()
             return False
-        if getattr(self.browser, "_flow2api_runtime_disconnected", False):
+        if getattr(self.browser, "_media2api_runtime_disconnected", False):
             self._invalidate_browser_health()
             return False
         if self._is_browser_health_fresh():
@@ -9704,11 +9704,11 @@ class BrowserCaptchaService:
                     return node;
                 }};
 
-                window.__flow2apiRecaptchaLocalAssets = bundle;
-                if (window.__flow2apiRecaptchaLocalAssetsPatched) {{
+                window.__media2apiRecaptchaLocalAssets = bundle;
+                if (window.__media2apiRecaptchaLocalAssetsPatched) {{
                     return Object.keys(fullMap).length;
                 }}
-                window.__flow2apiRecaptchaLocalAssetsPatched = true;
+                window.__media2apiRecaptchaLocalAssetsPatched = true;
 
                 const originalSetAttribute = Element.prototype.setAttribute;
                 Element.prototype.setAttribute = function(name, value) {{
@@ -9977,7 +9977,7 @@ class BrowserCaptchaService:
             f"""
             (() => {{
                 const forceRemote = {json.dumps(force_remote)};
-                const stateKey = '__flow2apiRecaptchaBootstrapState';
+                const stateKey = '__media2apiRecaptchaBootstrapState';
                 const scriptTimeoutMs = 8000;
                 const now = () => Date.now();
                 const ensureState = () => {{
@@ -10055,9 +10055,9 @@ class BrowserCaptchaService:
                     let scriptSrc = urls[index];
                     try {{
                         if (window.trustedTypes && typeof window.trustedTypes.createPolicy === 'function') {{
-                            window.__flow2apiScriptPolicy = window.__flow2apiScriptPolicy ||
-                                window.trustedTypes.createPolicy('flow2api-recaptcha', {{createScriptURL: (value) => value}});
-                            scriptSrc = window.__flow2apiScriptPolicy.createScriptURL(urls[index]);
+                            window.__media2apiScriptPolicy = window.__media2apiScriptPolicy ||
+                                window.trustedTypes.createPolicy('media2api-recaptcha', {{createScriptURL: (value) => value}});
+                            scriptSrc = window.__media2apiScriptPolicy.createScriptURL(urls[index]);
                         }}
                     }} catch (error) {{}}
                     const script = document.createElement('script');
@@ -10134,7 +10134,7 @@ class BrowserCaptchaService:
                         )
                         self._mark_browser_health(False)
                         browser_needs_restart = True
-                    elif getattr(self.browser, "_flow2api_runtime_disconnected", False):
+                    elif getattr(self.browser, "_media2api_runtime_disconnected", False):
                         debug_logger.log_warning(
                             "[BrowserCaptcha] 浏览器连接已标记断开，准备重新初始化..."
                         )
@@ -11209,7 +11209,7 @@ class BrowserCaptchaService:
                             tab,
                             """
                                 (() => {
-                                    const state = window.__flow2apiRecaptchaBootstrapState;
+                                    const state = window.__media2apiRecaptchaBootstrapState;
                                     if (!state || typeof state !== 'object') return null;
                                     return {
                                         status: String(state.status || ''),
@@ -11545,20 +11545,20 @@ class BrowserCaptchaService:
     async def _install_native_harvest_hook(self, tab) -> bool:
         """Capture the page's own StreamChat request before it is consumed."""
         script = """(() => {
-            const storageKey = '__flow2apiNativeHarvestBody';
+            const storageKey = '__media2apiNativeHarvestBody';
             window[storageKey] = '';
-            if (window.__flow2apiNativeHarvestPatched) return true;
-            window.__flow2apiNativeHarvestPatched = true;
+            if (window.__media2apiNativeHarvestPatched) return true;
+            window.__media2apiNativeHarvestPatched = true;
 
             const originalOpen = XMLHttpRequest.prototype.open;
             const originalSend = XMLHttpRequest.prototype.send;
             XMLHttpRequest.prototype.open = function(method, url, ...rest) {
-                this.__flow2apiRequestUrl = String(url || '');
+                this.__media2apiRequestUrl = String(url || '');
                 return originalOpen.call(this, method, url, ...rest);
             };
             XMLHttpRequest.prototype.send = function(body) {
                 if (
-                    this.__flow2apiRequestUrl.includes('StreamChat') &&
+                    this.__media2apiRequestUrl.includes('StreamChat') &&
                     !window[storageKey]
                 ) {
                     window[storageKey] = String(body || '');
@@ -11878,18 +11878,18 @@ class BrowserCaptchaService:
     async def _install_native_generation_observer(self, tab) -> bool:
         """Let Flow's native StreamChat request continue and capture its response."""
         script = """(() => {
-            const stateKey = '__flow2apiNativeGeneration';
+            const stateKey = '__media2apiNativeGeneration';
             window[stateKey] = {done:false,status:0,requestBody:'',responseText:'',error:''};
-            if (window.__flow2apiNativeGenerationPatched) return true;
-            window.__flow2apiNativeGenerationPatched = true;
+            if (window.__media2apiNativeGenerationPatched) return true;
+            window.__media2apiNativeGenerationPatched = true;
             const originalOpen = XMLHttpRequest.prototype.open;
             const originalSend = XMLHttpRequest.prototype.send;
             XMLHttpRequest.prototype.open = function(method, url, ...rest) {
-                this.__flow2apiNativeGenerationUrl = String(url || '');
+                this.__media2apiNativeGenerationUrl = String(url || '');
                 return originalOpen.call(this, method, url, ...rest);
             };
             XMLHttpRequest.prototype.send = function(body) {
-                const url = this.__flow2apiNativeGenerationUrl || '';
+                const url = this.__media2apiNativeGenerationUrl || '';
                 if (!url.includes('StreamChat')) return originalSend.call(this, body);
                 const request = this;
                 const state = window[stateKey];
@@ -11992,7 +11992,7 @@ class BrowserCaptchaService:
                     state_json = str(
                         await self._tab_evaluate(
                             tab,
-                            "JSON.stringify(window.__flow2apiNativeGeneration || {})",
+                            "JSON.stringify(window.__media2apiNativeGeneration || {})",
                             label=f"read_native_generation:{resident_info.slot_id}",
                             timeout_seconds=2.0, return_by_value=True,
                         ) or "{}"
@@ -12238,7 +12238,7 @@ class BrowserCaptchaService:
                 try:
                     raw_body = await self._tab_evaluate(
                         tab,
-                        "window.__flow2apiNativeHarvestBody || ''",
+                        "window.__media2apiNativeHarvestBody || ''",
                         label=f"read_native_harvest:{resident_info.slot_id}",
                         timeout_seconds=2.0,
                         return_by_value=True,
@@ -15126,7 +15126,7 @@ class _PersonalBrowserPoolService:
             getattr(worker, "_initialized", False)
             and browser_instance
             and not getattr(browser_instance, "stopped", False)
-            and not getattr(browser_instance, "_flow2api_runtime_disconnected", False)
+            and not getattr(browser_instance, "_media2api_runtime_disconnected", False)
         )
 
     @staticmethod

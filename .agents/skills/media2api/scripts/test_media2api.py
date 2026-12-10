@@ -212,79 +212,79 @@ class ValidationTests(Base):
         self.assertEqual(F.validate_image(self.contract, "gemini-3.1-flash-image", "9:16", "2K", 0), {"aspectRatio": "9:16", "imageSize": "2K"})
         self.assertEqual(F.validate_image(self.contract, "gemini-3.1-flash-image", "portrait", None, 0)["aspectRatio"], "9:16")
         for model, aspect, size in (("gemini-3.1-flash-image", "21:9", None), ("gemini-3.1-flash-image", None, "8K"), ("nope", None, None), ("omni-1.2-flash", None, None)):
-            with self.assertRaises(F.Flow2APIError):
+            with self.assertRaises(F.Media2APIError):
                 F.validate_image(self.contract, model, aspect, size, 0)
 
     def test_omni_12_takes_3_to_15_seconds_in_both_aspects(self):
         for aspect in ("16:9", "9:16"):
             self.assertEqual(self.v("omni-1.2-flash", None, aspect, 15, 3, None)["cfg"], {"durationSeconds": 15, "aspectRatio": aspect, "mode": "auto"})
-        with self.assertRaises(F.Flow2APIError) as c:
+        with self.assertRaises(F.Media2APIError) as c:
             self.v("omni-1.2-flash", None, "16:9", 20, 0, None)
         self.assertIn("3, 4, 5", str(c.exception))
 
     def test_reference_image_limits_follow_the_variant(self):
         self.v("omni-1.2-flash", None, "16:9", 8, 10, None)
-        with self.assertRaises(F.Flow2APIError):
+        with self.assertRaises(F.Media2APIError):
             self.v("omni-1.2-flash", None, "16:9", 8, 11, None)
 
     def test_models_flow_retired_on_2026_12_05_are_refused_before_anything_is_sent(self):
         for model in ("omni-1.1-flash", "veo-3.1-fast", "veo-3.1-quality"):
-            with self.assertRaises(F.Flow2APIError) as c:
+            with self.assertRaises(F.Media2APIError) as c:
                 self.v(model, None, None, None, 0, None)
             self.assertIn("Unknown video model", str(c.exception)); self.assertIn("veo-3.1-lite", str(c.exception))
 
     def test_veo_modes_need_the_right_images_and_never_guess(self):
         self.assertEqual(self.v("veo-3.1-lite", None, None, None, 0, None)["mode"], "t2v")
-        with self.assertRaises(F.Flow2APIError) as c:
+        with self.assertRaises(F.Media2APIError) as c:
             self.v("veo-3.1-lite", None, None, None, 1, None)   # i2v or r2v? asking costs nothing, guessing does
         self.assertIn("--mode i2v", str(c.exception))
         self.assertEqual(self.v("veo-3.1-lite", "i2v", None, None, 1, None)["cfg"]["durationSeconds"], 4)
-        with self.assertRaises(F.Flow2APIError):
+        with self.assertRaises(F.Media2APIError):
             self.v("veo-3.1-lite", "i2v", None, None, 0, None)
-        with self.assertRaises(F.Flow2APIError):
+        with self.assertRaises(F.Media2APIError):
             self.v("veo-3.1-lite", "r2v", None, 6, 1, None)         # r2v is 8 s only
-        with self.assertRaises(F.Flow2APIError):
+        with self.assertRaises(F.Media2APIError):
             self.v("veo-3.1-lite", "r2v", None, None, 4, None)      # r2v takes at most 3 images
 
     def test_extend_and_edit_need_a_source_video(self):
         self.assertEqual(self.v("omni-1.2-flash", "extend", "9:16", 5, 0, "MID.1")["cfg"]["mode"], "extend")
-        with self.assertRaises(F.Flow2APIError):
+        with self.assertRaises(F.Media2APIError):
             self.v("omni-1.2-flash", "extend", None, 4, 0, None)
-        with self.assertRaises(F.Flow2APIError):
+        with self.assertRaises(F.Media2APIError):
             self.v("omni-1.2-flash", "extend", None, 11, 0, "MID")   # extension is 3–10 s
-        with self.assertRaises(F.Flow2APIError):
+        with self.assertRaises(F.Media2APIError):
             self.v("omni-1.2-flash", "edit", None, None, 0, "MID")   # edit needs the source length
         self.assertEqual(self.v("omni-1.2-flash", "edit", None, 12, 0, "MID")["cfg"]["durationSeconds"], 12)
-        with self.assertRaises(F.Flow2APIError):
+        with self.assertRaises(F.Media2APIError):
             self.v("omni-1.2-flash", None, None, 4, 0, "MID")         # a source without a mode
-        with self.assertRaises(F.Flow2APIError):
+        with self.assertRaises(F.Media2APIError):
             self.v("omni-1.2-flash", "auto", None, 4, 0, "MID")
-        with self.assertRaises(F.Flow2APIError):
+        with self.assertRaises(F.Media2APIError):
             self.v("omni-1.2-flash", "extend", None, 4, 0, "http://x/y.mp4")   # a media id, not a URL
 
     def test_omni_frames_take_a_start_frame_and_an_end_frame_up_to_10_seconds(self):
         self.assertEqual(self.v("omni-1.2-flash", "i2v", "16:9", 5, 1, None)["variant"], "omni-1.2-flash-i2v-5s-landscape")
         self.assertEqual(self.v("omni-1.2-flash", "i2v", "9:16", 10, 2, None)["cfg"], {"durationSeconds": 10, "aspectRatio": "9:16", "mode": "i2v"})
-        with self.assertRaises(F.Flow2APIError):
+        with self.assertRaises(F.Media2APIError):
             self.v("omni-1.2-flash", "i2v", None, 5, 0, None)    # frames need a start frame
-        with self.assertRaises(F.Flow2APIError):
+        with self.assertRaises(F.Media2APIError):
             self.v("omni-1.2-flash", "i2v", None, 5, 3, None)
         self.v("omni-1.2-flash", "i2v", None, 15, 1, None)       # 11-15 s: start frame only
-        with self.assertRaises(F.Flow2APIError):
+        with self.assertRaises(F.Media2APIError):
             self.v("omni-1.2-flash", "i2v", None, 12, 2, None)   # Flow has no end-frame key above 10 s
 
     def test_360p_frames_draft(self):
         plan = F.resolve_draft("16:9", 4, 2, "i2v", None)
         self.assertEqual((plan["model"], plan["mode"], plan["cfg"]), ("omni-1.2-flash-360p-i2v-4s-landscape", "i2v", None))
         for args in (("16:9", 4, 0, "i2v", None), ("16:9", 12, 2, "i2v", None), ("16:9", 4, 3, "i2v", None)):
-            with self.assertRaises(F.Flow2APIError):
+            with self.assertRaises(F.Media2APIError):
                 F.resolve_draft(*args)
 
     def test_360p_draft_is_an_explicit_id_without_generation_config(self):
         plan = F.resolve_draft("9:16", 5, 2, None, None)
         self.assertEqual((plan["model"], plan["cfg"]), ("omni-1.2-flash-360p-5s-portrait", None))
         for args in (("16:9", 16, 0, None, None), ("1:1", 5, 0, None, None), ("16:9", 5, 11, None, None), ("16:9", 5, 0, "extend", "M"), ("16:9", 5, 0, None, "M")):
-            with self.assertRaises(F.Flow2APIError):
+            with self.assertRaises(F.Media2APIError):
                 F.resolve_draft(*args)
         self.assertNotIn("generationConfig", F.build_body("video", "p", plan["model"], [], plan["cfg"]))
 
@@ -299,26 +299,26 @@ class ValidationTests(Base):
         self.assertEqual(F.build_body("image", "x", "m", [], {"imageSize": "2K"})["generationConfig"], {"imageConfig": {"imageSize": "2K"}})
         for bad in ("/nonexistent.png", str(pathlib.Path(self.tmp) / "x.txt")):
             (pathlib.Path(self.tmp) / "x.txt").write_text("t")
-            with self.assertRaises(F.Flow2APIError):
+            with self.assertRaises(F.Media2APIError):
                 F.build_body("image", "x", "m", [bad], {})
-        with self.assertRaises(F.Flow2APIError):
+        with self.assertRaises(F.Media2APIError):
             F.build_body("image", "  ", "m", [], {})
 
     def test_sse_split_crlf_and_last_frame(self):
         blob = 'data: {"choices":[{"delta":{"reasoning_content":"đang"}}]}\r\n\r\ndata: {"choices":[{"delta":{"content":"A"}}]}\n\ndata: [DONE]'.encode()
         chunks = [blob[i:i + 5] for i in range(0, len(blob), 5)]
         self.assertEqual([e[0] for e in F.parse_sse(chunks)], ["progress", "content", "done"])
-        with self.assertRaises(F.Flow2APIError):
+        with self.assertRaises(F.Media2APIError):
             list(F.parse_sse([b'data: {"error":{"message":"quota exceeded"}}\n\n']))
 
     def test_extract_and_safe_url(self):
         self.assertEqual(F.extract_media("![a](https://h/x.png)")[:2], ("image", "https://h/x.png"))
         self.assertEqual(F.extract_media("```html\n<video src='http://h/v.mp4' data-media-id='M1'></video>\n```"), ("video", "http://h/v.mp4", "M1"))
-        with self.assertRaises(F.Flow2APIError):
+        with self.assertRaises(F.Media2APIError):
             F.extract_media("no media here")
-        with self.assertRaises(F.Flow2APIError):
+        with self.assertRaises(F.Media2APIError):
             F.safe_url("file:///etc/passwd", "http://h")
-        with self.assertRaises(F.Flow2APIError):
+        with self.assertRaises(F.Media2APIError):
             F.safe_url("data:text/html;base64,AAAA", "http://h")
 
     def test_retry_classification(self):
@@ -353,7 +353,7 @@ class MuseValidationTests(Base):
             dict(kind="video", model="muse-video", ref=[str(png)] * 2),
         ]
         for job in bad:
-            with self.assertRaises(F.Flow2APIError, msg=str(job)):
+            with self.assertRaises(F.Media2APIError, msg=str(job)):
                 self.plan(**job)
         self.assertEqual(len(self.plan(ref=[str(png)] * 4)[1]["messages"][0]["content"]), 5)
         self.assertEqual(len(self.plan(kind="video", model="muse-video", ref=[str(png)])[1]["messages"][0]["content"]), 2)
@@ -388,7 +388,7 @@ class WireTests(Base):
         self.assertEqual(len(self.posts("/v1/chat/completions")), 1)
         self.assertIsNone(meta["job_id"]); self.assertTrue(meta["file"].endswith(".png"))
         Fake.reset("legacy")
-        with self.assertRaises(F.Flow2APIError):
+        with self.assertRaises(F.Media2APIError):
             self.gen("image", transport="jobs")
 
     def test_busy_429_waits_the_servers_retry_after_and_keeps_one_key(self):
@@ -400,14 +400,14 @@ class WireTests(Base):
 
     def test_exhausted_monthly_budget_is_not_retried(self):
         Fake.reset("budget")
-        with self.assertRaises(F.Flow2APIError) as c:
+        with self.assertRaises(F.Media2APIError) as c:
             self.gen("image")
         self.assertEqual(len(self.posts()), 1)
         self.assertIn("hạn mức credit tháng", str(c.exception)); self.assertEqual(c.exception.code, "credit_budget_exceeded")
 
     def test_model_not_allowed_explains_the_key_limit(self):
         Fake.reset("denied")
-        with self.assertRaises(F.Flow2APIError) as c:
+        with self.assertRaises(F.Media2APIError) as c:
             self.gen("image")
         self.assertEqual(len(self.posts()), 1); self.assertIn("check", str(c.exception))
 
@@ -419,7 +419,7 @@ class WireTests(Base):
 
     def test_a_job_failed_by_a_server_restart_is_not_resubmitted(self):
         Fake.reset("restart")
-        with self.assertRaises(F.Flow2APIError) as c:
+        with self.assertRaises(F.Media2APIError) as c:
             self.gen("image")
         self.assertEqual(len(self.posts()), 1); self.assertIn("khởi động lại", str(c.exception)); self.assertIn("credit", str(c.exception))
 
@@ -656,10 +656,10 @@ class WireTests(Base):
     def test_errors_do_not_leak_the_key(self):
         for scenario in ("422",):
             Fake.reset(scenario)
-            with self.assertRaises(F.Flow2APIError) as c:
+            with self.assertRaises(F.Media2APIError) as c:
                 F.post_stream(self.root, KEY, F.build_body("image", "x", "m", [], None), lambda s: None)
             self.assertNotIn(KEY, str(c.exception)); self.assertIn("422", str(c.exception))
-        with self.assertRaises(F.Flow2APIError) as c:
+        with self.assertRaises(F.Media2APIError) as c:
             F.post_stream(self.root, "wrong" + KEY, F.build_body("image", "x", "m", [], None), lambda s: None)
         self.assertNotIn("wrong" + KEY, str(c.exception)); self.assertEqual(c.exception.status, 401)
 
@@ -668,7 +668,7 @@ class WireTests(Base):
             headers = {"Content-Type": "text/event-stream"}
             def __init__(self): self.d = [b'data: {"choices":[{"delta":{"content":"x"}}]}\n\n', b""]
             def read(self, n): return self.d.pop(0)
-        with self.assertRaises(F.Flow2APIError) as c:
+        with self.assertRaises(F.Media2APIError) as c:
             F.post_stream(self.root, KEY, {}, lambda s: None, opener=lambda req, timeout: R())
         self.assertIn("[DONE]", str(c.exception))
 

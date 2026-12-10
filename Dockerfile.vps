@@ -10,9 +10,9 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     BROWSER_EXECUTABLE_PATH=/usr/bin/google-chrome-stable \
     ALLOW_DOCKER_HEADED_CAPTCHA=true \
     PERSONAL_BROWSER_HEADLESS=0 \
-    FLOW2API_DESKTOP_ENABLED=true \
-    FLOW2API_NOVNC_ROOT=/usr/share/novnc \
-    FLOW2API_CHROME_SANDBOX=true
+    MEDIA2API_DESKTOP_ENABLED=true \
+    MEDIA2API_NOVNC_ROOT=/usr/share/novnc \
+    MEDIA2API_CHROME_SANDBOX=true
 
 RUN test "${TARGETARCH:-amd64}" = "amd64" \
     && apt-get update \

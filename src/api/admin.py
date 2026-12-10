@@ -1097,7 +1097,7 @@ def _service(service, name: str):
 
 @router.get("/api/admin/skills/{skill_name}/download")
 async def download_skill(skill_name: str, token: str = Depends(verify_admin_token)):
-    """The flow2api client skill as a zip, for the console's Agent skill tab."""
+    """The media2api client skill as a zip, for the console's Agent skill tab."""
     archive = await asyncio.to_thread(skill_package.build_skill_zip, skill_name)
     if archive is None:
         raise HTTPException(status_code=404, detail="Unknown skill")

@@ -22,7 +22,8 @@ from typing import Any, Callable, Iterable, Optional
 
 import aiosqlite
 
-KEY_PREFIX = "sk-flow-"
+KEY_PREFIX = "sk-media-"
+LEGACY_KEY_PREFIXES = ("sk-flow-",)  # keys issued before the rename keep working
 DISPLAY_PREFIX_LENGTH = len(KEY_PREFIX) + 4
 RATE_WINDOW_SECONDS = 60
 CONCURRENCY_RETRY_AFTER_SECONDS = 5
@@ -257,7 +258,7 @@ class ClientKeyService:
     # ----- authentication and limits (synchronous: no await, so no races) -----
 
     def authenticate(self, api_key: str) -> Optional[ClientKey]:
-        if not api_key or not api_key.startswith(KEY_PREFIX):
+        if not api_key or not api_key.startswith((KEY_PREFIX, *LEGACY_KEY_PREFIXES)):
             return None
         record = self._by_hash.get(hash_key(api_key))
         return record if record is not None and record.is_active else None

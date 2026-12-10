@@ -419,7 +419,7 @@ class CurrentFlowClientMixin:
             raise ValueError("Flow frontend image upload requires project_id")
         mime_type = self._detect_image_mime_type(image_bytes)
         extension = "png" if "png" in mime_type else "jpg"
-        filename = f"flow2api_{uuid.uuid4().hex[:12]}.{extension}"
+        filename = f"media2api_{uuid.uuid4().hex[:12]}.{extension}"
         recaptcha_token, browser_id = await self._get_recaptcha_token(
             normalized_project_id,
             action="UPLOAD_IMAGE",

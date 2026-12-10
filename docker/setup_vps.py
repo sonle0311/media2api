@@ -11,7 +11,16 @@ import sys
 
 
 ROOT = Path(__file__).resolve().parents[1]
-SECRET_KEYS = ("FLOW2API_INITIAL_ADMIN_PASSWORD", "FLOW2API_INITIAL_API_KEY")
+SECRET_KEYS = ("MEDIA2API_INITIAL_ADMIN_PASSWORD", "MEDIA2API_INITIAL_API_KEY")
+LEGACY_PREFIX = "FLOW2API_"  # an existing .env.vps written before the rename keeps working
+PROJECT = "media2api-vps"
+LEGACY_PROJECT = "flow2api-vps"
+IMAGE = "media2api:vps"
+# Docker names a Compose volume <project>_<volume>. The data lives in the old pair until it is copied.
+VOLUME_MIGRATIONS = (
+    ("flow2api-vps_flow2api-vps-data", "media2api-vps_media2api-vps-data", "media2api-vps-data"),
+    ("flow2api-vps_flow2api-vps-tmp", "media2api-vps_media2api-vps-tmp", "media2api-vps-tmp"),
+)
 
 
 def read_environment(path):
@@ -23,6 +32,14 @@ def read_environment(path):
         key, value = line.split("=", 1)
         values[key.strip()] = value.strip().strip('"').strip("'")
     return values
+
+
+def setting(values, name, default=""):
+    """MEDIA2API_<name> from a parsed .env.vps, else the old FLOW2API_<name>."""
+    for prefix in ("MEDIA2API_", LEGACY_PREFIX):
+        if values.get(prefix + name):
+            return values[prefix + name]
+    return default
 
 
 def _validate_listen(port, bind):
@@ -40,11 +57,11 @@ def prepare_environment(project_dir, *, port=8000, bind="127.0.0.1"):
     path = root / ".env.vps"
     if not path.exists():
         values = {
-            "FLOW2API_INITIAL_ADMIN_USERNAME": "admin",
-            "FLOW2API_INITIAL_ADMIN_PASSWORD": secrets.token_urlsafe(32),
-            "FLOW2API_INITIAL_API_KEY": secrets.token_urlsafe(32),
-            "FLOW2API_BIND_ADDRESS": bind,
-            "FLOW2API_PORT": str(port),
+            "MEDIA2API_INITIAL_ADMIN_USERNAME": "admin",
+            "MEDIA2API_INITIAL_ADMIN_PASSWORD": secrets.token_urlsafe(32),
+            "MEDIA2API_INITIAL_API_KEY": secrets.token_urlsafe(32),
+            "MEDIA2API_BIND_ADDRESS": bind,
+            "MEDIA2API_PORT": str(port),
         }
         root.mkdir(parents=True, exist_ok=True)
         try:
@@ -57,15 +74,46 @@ def prepare_environment(project_dir, *, port=8000, bind="127.0.0.1"):
                 stream.write("# Private initial credentials; keep this file on the VPS.\n")
                 stream.writelines(f"{key}={value}\n" for key, value in values.items())
     values = read_environment(path)
-    if any(len(values.get(key, "")) < 16 or values[key].lower() in {"admin", "han1234", "changeme"} for key in SECRET_KEYS):
+    if any(len(setting(values, key[len("MEDIA2API_"):])) < 16 or setting(values, key[len("MEDIA2API_"):]).lower() in {"admin", "han1234", "changeme"} for key in SECRET_KEYS):
         raise ValueError(".env.vps must contain a strong initial admin password and API key (at least 16 characters).")
     try:
-        _validate_listen(int(values.get("FLOW2API_PORT", "8000")), values.get("FLOW2API_BIND_ADDRESS", "127.0.0.1"))
+        _validate_listen(int(setting(values, "PORT", "8000")), setting(values, "BIND_ADDRESS", "127.0.0.1"))
     except ValueError:
         raise ValueError("Invalid listen configuration in .env.vps.") from None
     if os.name == "posix":
         path.chmod(0o600)
     return path
+
+
+def _volume_exists(name, run):
+    return run(["docker", "volume", "inspect", name], check=False, capture_output=True, text=True).returncode == 0
+
+
+def migrate_legacy_volumes(image, run=subprocess.run):
+    """Copy the data of the old flow2api-vps project into the media2api-vps volumes, once.
+
+    The old volumes are never modified or deleted, and nothing is copied over a volume that already exists.
+    Returns the lines to show the operator.
+    """
+    pending = [item for item in VOLUME_MIGRATIONS if _volume_exists(item[0], run) and not _volume_exists(item[1], run)]
+    if not pending:
+        return []
+    messages = []
+    running = run(["docker", "ps", "-q", "--filter", f"label=com.docker.compose.project={LEGACY_PROJECT}"], check=True, capture_output=True, text=True).stdout.split()
+    if running:  # they hold the data and the port
+        run(["docker", "stop", *running], check=True, capture_output=True, text=True)
+        messages.append(f"Stopped {len(running)} container(s) of the old {LEGACY_PROJECT} project.")
+    for old, new, key in pending:
+        run(["docker", "volume", "create", "--label", f"com.docker.compose.project={PROJECT}", "--label", f"com.docker.compose.volume={key}", new],
+            check=True, capture_output=True, text=True)
+        try:
+            run(["docker", "run", "--rm", "--entrypoint", "cp", "-v", f"{old}:/from:ro", "-v", f"{new}:/to", image, "-a", "/from/.", "/to/"],
+                check=True, capture_output=True, text=True)
+        except Exception:
+            run(["docker", "volume", "rm", new], check=False, capture_output=True, text=True)  # a half copy must not be trusted next time
+            raise
+        messages.append(f"Copied volume {old} to {new}. The old volume is kept; remove it yourself once the new stack works.")
+    return messages
 
 
 def verify_docker():
@@ -95,8 +143,8 @@ def main():
     try:
         if args.show_credentials:
             values = read_environment(root / ".env.vps")
-            for key in ("FLOW2API_INITIAL_ADMIN_USERNAME", *SECRET_KEYS):
-                print(f"{key}={values.get(key, '')}")
+            for key in ("MEDIA2API_INITIAL_ADMIN_USERNAME", *SECRET_KEYS):
+                print(f"{key}={setting(values, key[len('MEDIA2API_'):])}")
             return 0
         if not args.prepare_only:
             verify_docker()
@@ -106,8 +154,11 @@ def main():
             return 0
         command = ["docker", "compose", "--env-file", str(env), "-f", str(root / "docker-compose.vps.yml")]
         subprocess.run([*command, "config", "--quiet"], cwd=root, check=True)
-        subprocess.run([*command, "up", "-d", "--build", "--wait", "--wait-timeout", "180"], cwd=root, check=True)
-        print("Flow2API is running. View initial credentials: python3 docker/setup_vps.py --show-credentials")
+        subprocess.run([*command, "build"], cwd=root, check=True)
+        for line in migrate_legacy_volumes(IMAGE):
+            print(line)
+        subprocess.run([*command, "up", "-d", "--wait", "--wait-timeout", "180"], cwd=root, check=True)
+        print("Media2API is running. View initial credentials: python3 docker/setup_vps.py --show-credentials")
         print("Access instructions and SSH tunnel: docs/DEPLOY_VPS_VI.md")
         return 0
     except (OSError, RuntimeError, ValueError, subprocess.CalledProcessError) as exc:

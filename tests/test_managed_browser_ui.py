@@ -138,7 +138,7 @@ def test_first_account_email_dialog_fits_mobile(browser_page):
         box = dialog.bounding_box()
         assert box and box["x"] >= 0 and box["x"] + box["width"] <= width
         assert dialog.evaluate("el => el.scrollWidth <= el.clientWidth")
-        dialog.screenshot(path=str(Path(gettempdir()) / f"flow2api-first-account-{width}.png"))
+        dialog.screenshot(path=str(Path(gettempdir()) / f"media2api-first-account-{width}.png"))
     assert page.locator("#managedBrowserAddEmail").get_attribute("type") == "email"
     assert page.locator("#managedBrowserAddEmail").get_attribute("maxlength") == "254"
 
@@ -285,4 +285,4 @@ def test_browser_dialog_fits_desktop_and_mobile_with_translated_copy(browser_pag
         assert box and box["x"] >= 0 and box["x"] + box["width"] <= width
         assert page.locator("#managedBrowserDialog").evaluate("el => el.scrollWidth <= el.clientWidth")
         assert page.locator("#managedBrowserClose").is_visible()
-        page.locator("#managedBrowserDialog").screenshot(path=str(Path(gettempdir()) / f"flow2api-managed-browser-{name}.png"))
+        page.locator("#managedBrowserDialog").screenshot(path=str(Path(gettempdir()) / f"media2api-managed-browser-{name}.png"))

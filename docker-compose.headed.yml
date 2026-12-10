@@ -1,13 +1,13 @@
 version: '3.8'
 
 services:
-  flow2api-headed:
+  media2api-headed:
     init: true
     build:
       context: .
       dockerfile: Dockerfile.headed
-    image: flow2api:headed
-    container_name: flow2api-headed
+    image: media2api:headed
+    container_name: media2api-headed
     ports:
       - "8000:8000"
     volumes:

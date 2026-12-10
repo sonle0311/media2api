@@ -21,20 +21,20 @@ Nếu chưa có Docker, cài theo hướng dẫn chính thức cho [Ubuntu](http
 
 ## 2. Đưa bản code đã sửa lên VPS
 
-Dùng gói `flow2api-vps.tar.gz` được tạo từ workspace hiện tại. Gói không chứa tài khoản, cookie, profile, log hay khóa cấu hình trên máy phát triển. Không chỉ pull image upstream vì image đó không tự chứa những thay đổi local này.
+Dùng gói `media2api-vps.tar.gz` được tạo từ workspace hiện tại. Gói không chứa tài khoản, cookie, profile, log hay khóa cấu hình trên máy phát triển. Không chỉ pull image upstream vì image đó không tự chứa những thay đổi local này.
 
 Từ máy của bạn, thay `USER` và `VPS_IP` bằng thông tin SSH thật:
 
 ```bash
-scp flow2api-vps.tar.gz USER@VPS_IP:~/
+scp media2api-vps.tar.gz USER@VPS_IP:~/
 ```
 
 Trên VPS:
 
 ```bash
-mkdir -p ~/flow2api
-tar -xzf ~/flow2api-vps.tar.gz -C ~/flow2api
-cd ~/flow2api
+mkdir -p ~/media2api
+tar -xzf ~/media2api-vps.tar.gz -C ~/media2api
+cd ~/media2api
 bash docker/setup-vps.sh
 ```
 
@@ -75,11 +75,11 @@ Trước khi tạo ảnh/video, cấu hình phương thức giải CAPTCHA trong
 
 ## 5. Xem trạng thái và cập nhật
 
-Từ thư mục `~/flow2api`:
+Từ thư mục `~/media2api`:
 
 ```bash
 docker compose --env-file .env.vps -f docker-compose.vps.yml ps
-docker compose --env-file .env.vps -f docker-compose.vps.yml logs --tail=100 flow2api-vps
+docker compose --env-file .env.vps -f docker-compose.vps.yml logs --tail=100 media2api-vps
 ```
 
 Sau khi chép bản code mới vào **cùng thư mục** và giữ `.env.vps`:
@@ -88,7 +88,9 @@ Sau khi chép bản code mới vào **cùng thư mục** và giữ `.env.vps`:
 bash docker/setup-vps.sh
 ```
 
-Named volume giữ database và `managed_browser_profiles` qua việc tạo lại container. Project mặc định là `flow2api-vps`; dùng cùng project khi cập nhật. `docker compose down` giữ volume; `down -v` xóa cả dữ liệu nên không dùng để cập nhật thông thường.
+Named volume giữ database và `managed_browser_profiles` qua việc tạo lại container. Project mặc định là `media2api-vps`; dùng cùng project khi cập nhật. `docker compose down` giữ volume; `down -v` xóa cả dữ liệu nên không dùng để cập nhật thông thường.
+
+**Đang chạy bản cũ (project `flow2api-vps`)?** Chép bản mới vào thư mục đó (giữ `.env.vps`, file cũ với biến `FLOW2API_*` vẫn dùng được) rồi chạy `bash docker/setup-vps.sh`. Script dừng container cũ, **chép** dữ liệu từ volume `flow2api-vps_flow2api-vps-data` và `flow2api-vps_flow2api-vps-tmp` sang volume mới của `media2api-vps`, rồi chạy stack mới. Volume cũ không bị xóa; sau khi kiểm tra stack mới chạy tốt, bạn tự xóa chúng bằng `docker volume rm`. Việc chép chỉ chạy khi volume mới chưa tồn tại. Chưa kiểm thử trên một VPS thật: nên sao lưu theo mục 6 trước khi chuyển.
 
 Để tạo gói mới từ workspace phát triển:
 
@@ -96,7 +98,7 @@ Named volume giữ database và `managed_browser_profiles` qua việc tạo lạ
 python3 docker/package_vps.py
 ```
 
-Gói được ghi vào `dist/flow2api-vps.tar.gz`. File `.dockerignore` và trình đóng gói cùng loại profile/cookie/cấu hình thật khỏi bản build.
+Gói được ghi vào `dist/media2api-vps.tar.gz`. File `.dockerignore` và trình đóng gói cùng loại profile/cookie/cấu hình thật khỏi bản build.
 
 ## 6. Sao lưu
 
@@ -104,16 +106,16 @@ Tạm dừng ứng dụng để browser và SQLite ghi xong trước khi sao lư
 
 ```bash
 mkdir -p backups
-docker compose --env-file .env.vps -f docker-compose.vps.yml stop flow2api-vps
-docker compose --env-file .env.vps -f docker-compose.vps.yml run --rm --no-deps --entrypoint tar flow2api-vps -czf - -C /app data > backups/flow2api-data.tar.gz
-docker compose --env-file .env.vps -f docker-compose.vps.yml start flow2api-vps
+docker compose --env-file .env.vps -f docker-compose.vps.yml stop media2api-vps
+docker compose --env-file .env.vps -f docker-compose.vps.yml run --rm --no-deps --entrypoint tar media2api-vps -czf - -C /app data > backups/media2api-data.tar.gz
+docker compose --env-file .env.vps -f docker-compose.vps.yml start media2api-vps
 ```
 
 Lưu riêng `.env.vps`. Bản sao dữ liệu chứa phiên Google, cần giữ riêng như thông tin đăng nhập. Cần tạo backup ngay trên VPS; profile Chrome từ Windows không phải bản di chuyển đã được kiểm thử cho Linux.
 
 ## 7. Khi dùng domain/HTTPS
 
-Luồng SSH ở trên chạy được mà không cần domain. Khi triển khai reverse proxy HTTPS, proxy phải chuyển tiếp cả HTTP và WebSocket, giữ Host gốc, và ứng dụng cần tin đúng IP proxy để nhận `X-Forwarded-Proto`. Compose nhận danh sách IP tin cậy qua `FLOW2API_TRUSTED_PROXY_IPS`; đặt giá trị đúng mạng của proxy trước khi tạo lại container. Chỉ đặt `FLOW2API_BIND_ADDRESS=0.0.0.0` khi bạn đã thiết kế đường truy cập HTTPS phù hợp.
+Luồng SSH ở trên chạy được mà không cần domain. Khi triển khai reverse proxy HTTPS, proxy phải chuyển tiếp cả HTTP và WebSocket, giữ Host gốc, và ứng dụng cần tin đúng IP proxy để nhận `X-Forwarded-Proto`. Compose nhận danh sách IP tin cậy qua `MEDIA2API_TRUSTED_PROXY_IPS` (tên cũ `FLOW2API_TRUSTED_PROXY_IPS` vẫn đọc được); đặt giá trị đúng mạng của proxy trước khi tạo lại container. Chỉ đặt `MEDIA2API_BIND_ADDRESS=0.0.0.0` khi bạn đã thiết kế đường truy cập HTTPS phù hợp.
 
 noVNC và WebSocket được bảo vệ bằng cookie phiên quản trị cùng origin. Cổng RFB `5900` chỉ dùng trong loopback container, không được publish ra VPS. Đổi mật khẩu/đăng xuất sẽ thu hồi phiên và ngắt màn hình từ xa. Phiên quản trị cũng mất sau khi ứng dụng khởi động lại, cần đăng nhập lại trang quản lý.
 

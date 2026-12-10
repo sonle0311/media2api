@@ -1,7 +1,7 @@
 // Renders the request that Studio sends, for copying into another project.
 // The real API key is never an input here: the preview always uses a placeholder.
 
-export const KEY_PLACEHOLDER = '$FLOW2API_API_KEY';
+export const KEY_PLACEHOLDER = '$MEDIA2API_API_KEY';
 const DATA_URL = /^data:([^;,]+)[^,]*,(.*)$/s;
 
 function abbreviate(value) {

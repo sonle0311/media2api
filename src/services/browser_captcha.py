@@ -70,7 +70,7 @@ ALLOW_DOCKER_HEADED = _is_truthy_env("ALLOW_DOCKER_HEADED_CAPTCHA") or _is_truth
 )
 DOCKER_HEADED_BLOCKED = IS_DOCKER and not ALLOW_DOCKER_HEADED
 
-BROWSER_ENVIRONMENT_PATCH_MARKER = "__flow2apiBrowserEnvironmentPatchInstalled__"
+BROWSER_ENVIRONMENT_PATCH_MARKER = "__media2apiBrowserEnvironmentPatchInstalled__"
 
 
 # ==================== playwright 自动安装 ====================
@@ -972,7 +972,7 @@ class TokenBrowser:
             AudioBuffer.prototype.getChannelData = function(...args) {
                 const channelData = originalGetChannelData.apply(this, args);
                 try {
-                    const stamp = "__flow2apiAudioPatch_" + (config.seed || "");
+                    const stamp = "__media2apiAudioPatch_" + (config.seed || "");
                     if (channelData && channelData.length && !channelData[stamp]) {
                         const stride = Math.max(1, Number(config.audio && config.audio.stride || 23));
                         const delta = Number(config.audio && config.audio.floatDelta || 0);
@@ -997,13 +997,13 @@ class TokenBrowser:
             return False
 
         signature = str(getattr(self, "_profile_env_seed", "") or "")
-        if getattr(target, "_flow2api_environment_patch_signature", None) == signature:
+        if getattr(target, "_media2api_environment_patch_signature", None) == signature:
             return True
 
         try:
             await target.add_init_script(self._build_browser_environment_patch_source())
             try:
-                target._flow2api_environment_patch_signature = signature
+                target._media2api_environment_patch_signature = signature
             except Exception:
                 pass
             debug_logger.log_info(
@@ -1018,7 +1018,7 @@ class TokenBrowser:
             return False
 
     def _get_slot_marker(self) -> str:
-        return f"--flow2api-browser-slot={self.token_id}"
+        return f"--media2api-browser-slot={self.token_id}"
 
     def _read_pid_file(self) -> Optional[int]:
         try:
@@ -1088,7 +1088,8 @@ class TokenBrowser:
                         .decode("utf-8", errors="ignore")
                         .replace("\x00", " ")
                     )
-            return marker in command_line
+            # A Chrome started before the rename still carries the old flag.
+            return marker in command_line or marker.replace("--media2api-", "--flow2api-", 1) in command_line
         except Exception:
             return False
 
@@ -1606,7 +1607,7 @@ class TokenBrowser:
                         "--disable-background-timer-throttling",
                         "--disable-renderer-backgrounding",
                         "--disable-backgrounding-occluded-windows",
-                        f"--flow2api-browser-slot={self.token_id}",
+                        f"--media2api-browser-slot={self.token_id}",
                     ]
                 )
                 if sys.platform.startswith("win"):
@@ -2706,10 +2707,10 @@ class TokenBrowser:
             try {
                 script.src = url;
             } catch (error) {
-                const policyKey = '__flow2apiRecaptchaScriptURLPolicy';
+                const policyKey = '__media2apiRecaptchaScriptURLPolicy';
                 if (!window[policyKey]) {
                     window[policyKey] = window.trustedTypes.createPolicy(
-                        'flow2api-recaptcha',
+                        'media2api-recaptcha',
                         {createScriptURL: value => value}
                     );
                 }

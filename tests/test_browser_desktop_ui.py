@@ -54,7 +54,7 @@ def test_desktop_surface_has_a_real_translatable_page():
 def test_viewer_uses_same_origin_binary_session_and_translated_instructions(browser_page, locale, title, status):
     page, url = browser_page
     viewer_routes(page)
-    page.add_init_script(f"localStorage.setItem('flow2api.language', {json.dumps(locale)})")
+    page.add_init_script(f"localStorage.setItem('media2api.language', {json.dumps(locale)})")
     open_page(page, url + "/browser-desktop/")
     expect(page.locator("h1")).to_have_text(title)
     expect(page.locator("#desktopStatus")).to_have_text(status)
@@ -144,7 +144,7 @@ def test_managed_dialog_shows_desktop_link_only_when_enabled(browser_page, enabl
 def test_viewer_fits_desktop_and_phone_without_page_overflow(browser_page):
     page, url = browser_page
     viewer_routes(page)
-    page.add_init_script("localStorage.setItem('flow2api.language','vi')")
+    page.add_init_script("localStorage.setItem('media2api.language','vi')")
     open_page(page, url + "/browser-desktop/")
     expect(page.locator("#desktopStatus")).to_have_text("Đã kết nối")
     for width in (1440, 390):
@@ -152,4 +152,4 @@ def test_viewer_fits_desktop_and_phone_without_page_overflow(browser_page):
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
         assert page.evaluate("document.documentElement.scrollHeight <= innerHeight")
         assert page.locator("#desktopScreen").bounding_box()["height"] > 200
-        page.screenshot(path=str(Path(gettempdir()) / f"flow2api-vps-desktop-{width}.png"))
+        page.screenshot(path=str(Path(gettempdir()) / f"media2api-vps-desktop-{width}.png"))

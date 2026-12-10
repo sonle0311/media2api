@@ -8,14 +8,14 @@ FLOW_RECAPTCHA_SITE_KEY = "6LdsFiUsAAAAAIjVDZcuLhaHiDn5nnHVXVRQGeMV"
 
 TRUSTED_RECAPTCHA_HOOK_SOURCE = r"""
 (() => {
-    if (window.__flow2apiTrustedRecaptchaHookInstalled) return;
+    if (window.__media2apiTrustedRecaptchaHookInstalled) return;
     Object.defineProperty(
         window,
-        '__flow2apiTrustedRecaptchaHookInstalled',
+        '__media2apiTrustedRecaptchaHookInstalled',
         { value: true }
     );
 
-    const storageKey = '__flow2apiTrustedRecaptchaExecute';
+    const storageKey = '__media2apiTrustedRecaptchaExecute';
     const originalBind = Function.prototype.bind;
     Function.prototype.bind = function(thisArg, ...args) {
         const bound = originalBind.call(this, thisArg, ...args);
@@ -38,7 +38,7 @@ TRUSTED_RECAPTCHA_HOOK_SOURCE = r"""
     // requested action when that exact assignment shape is used.
     Object.defineProperty(
         window,
-        '__flow2apiRecaptchaActionGuardInstalled',
+        '__media2apiRecaptchaActionGuardInstalled',
         { value: true }
     );
     const originalAssign = Object.assign;
@@ -63,13 +63,13 @@ TRUSTED_RECAPTCHA_HOOK_SOURCE = r"""
 """
 
 RECAPTCHA_EXECUTE_SOURCE = r"""(async (siteKey, requestedAction, timeoutMs) => {
-            const storageKey = '__flow2apiTrustedRecaptchaExecute';
+            const storageKey = '__media2apiTrustedRecaptchaExecute';
             const deadline = Date.now() + Math.max(0, timeoutMs);
             const captured = window[storageKey];
             const enterprise = window.grecaptcha && window.grecaptcha.enterprise;
             const debug = {
-                hookInstalled: !!window.__flow2apiTrustedRecaptchaHookInstalled,
-                actionGuard: !!window.__flow2apiRecaptchaActionGuardInstalled,
+                hookInstalled: !!window.__media2apiTrustedRecaptchaHookInstalled,
+                actionGuard: !!window.__media2apiRecaptchaActionGuardInstalled,
                 captured: typeof captured === 'function',
                 executeType: enterprise ? typeof enterprise.execute : 'missing',
                 renderType: enterprise ? typeof enterprise.render : 'missing'
@@ -97,7 +97,7 @@ RECAPTCHA_EXECUTE_SOURCE = r"""(async (siteKey, requestedAction, timeoutMs) => {
                     if (typeof enterprise.render === 'function') {
                         strategies.push(['render', () => {
                             container = document.createElement('div');
-                            container.setAttribute('data-flow2api-recaptcha', '1');
+                            container.setAttribute('data-media2api-recaptcha', '1');
                             container.style.display = 'none';
                             (document.body || document.documentElement).appendChild(container);
                             const clientId = enterprise.render(

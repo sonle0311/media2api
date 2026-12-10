@@ -47,6 +47,6 @@ def create_archive(source, destination):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--output", type=Path, default=ROOT / "dist/flow2api-vps.tar.gz")
+    parser.add_argument("--output", type=Path, default=ROOT / "dist/media2api-vps.tar.gz")
     args = parser.parse_args()
     print(create_archive(ROOT, args.output))

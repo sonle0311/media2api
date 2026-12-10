@@ -111,6 +111,16 @@ class ManualLoginBrowserTests(unittest.IsolatedAsyncioTestCase):
             find.assert_called_once_with("msedge")
             self.assertEqual("msedge", handle.channel)
 
+    async def test_launch_records_the_channel_under_the_new_file_name(self):
+        from src.services.manual_login_browser import launch_manual_browser, read_profile_channel
+        with tempfile.TemporaryDirectory() as root:
+            profile = Path(root)
+            with patch("src.services.manual_login_browser.find_browser", return_value=("C:/Chrome/chrome.exe", "chrome")), patch("src.services.manual_login_browser.subprocess.Popen"):
+                await launch_manual_browser(profile)
+            self.assertTrue((profile / ".media2api-browser.json").exists())
+            self.assertFalse((profile / ".flow2api-browser.json").exists())
+            self.assertEqual("chrome", read_profile_channel(profile))
+
     async def test_profile_marker_failure_never_leaves_an_untracked_browser(self):
         from src.services.manual_login_browser import launch_manual_browser
         with tempfile.TemporaryDirectory() as root:

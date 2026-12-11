@@ -2328,6 +2328,9 @@ class GenerationHandler:
                     else config.flow_video_slot_wait_timeout
                 ),
             )
+            manager = getattr(self.load_balancer, "concurrency_manager", None)
+            if manager is not None and hasattr(manager, "set_waiting_probe"):
+                manager.set_waiting_probe(lambda: queue.waiting("image"))
         return queue
 
     @property

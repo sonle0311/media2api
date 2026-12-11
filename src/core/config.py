@@ -277,6 +277,25 @@ class Config:
         return (low, high)
 
     @property
+    def flow_image_crowded_cooldown_seconds(self) -> tuple:
+        """(min, max) rest used instead of the normal one while the accounts are too few for the demand; (0, 0) turns it off."""
+        flow = self._config.get("flow", {})
+        try:
+            low = max(0.0, min(600.0, float(flow.get("image_crowded_cooldown_min_seconds", 7))))
+            high = max(low, min(600.0, float(flow.get("image_crowded_cooldown_max_seconds", 15))))
+        except Exception:
+            return (7.0, 15.0)
+        return (low, high)
+
+    @property
+    def flow_image_crowded_ratio(self) -> float:
+        """Image requests (running or waiting) per account above which the wider rest applies."""
+        try:
+            return max(0.0, min(100.0, float(self._config.get("flow", {}).get("image_crowded_ratio", 1.0))))
+        except Exception:
+            return 1.0
+
+    @property
     def poll_interval(self) -> float:
         return self._config["flow"]["poll_interval"]
 

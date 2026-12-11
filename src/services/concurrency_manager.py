@@ -15,12 +15,19 @@ class ConcurrencyManager:
         image_cooldown_seconds: Tuple[float, float] = (0.0, 0.0),
         clock: Callable[[], float] = time.monotonic,
         uniform: Callable[[float, float], float] = random.uniform,
+        crowded_image_cooldown_seconds: Tuple[float, float] = (0.0, 0.0),
+        crowded_ratio: float = 1.0,
     ):
         """Initialize concurrency manager.
 
         ``image_cooldown_seconds`` is the (min, max) pause an account takes after each image it finishes
         (successful or not) before it may start the next one; the pause is drawn at random from that range.
         (0, 0) turns the pause off.
+
+        ``crowded_image_cooldown_seconds`` replaces it while the accounts are too few for the demand: more
+        image requests are in flight or waiting for a slot than ``crowded_ratio`` times the number of
+        accounts that can make images. The range is never shorter than the normal one; (0, 0) turns the
+        wider pause off.
         """
         # token_id -> max concurrency limit (only stores >0 values, missing means unlimited)
         self._image_limits: Dict[int, int] = {}
@@ -30,11 +37,47 @@ class ConcurrencyManager:
         self._video_inflight: Dict[int, int] = {}
         low = max(0.0, float(image_cooldown_seconds[0]))
         self._image_cooldown = (low, max(low, float(image_cooldown_seconds[1])))
+        crowded_low = max(0.0, float(crowded_image_cooldown_seconds[0]))
+        self._crowded_cooldown = (crowded_low, max(crowded_low, float(crowded_image_cooldown_seconds[1])))
+        self._crowded_ratio = max(0.0, float(crowded_ratio))
+        # accounts able to make images, as last seen by the load balancer; None until it has looked
+        self._image_accounts: Optional[int] = None
+        # how many image requests wait for a slot (the admission queue); set by the generation handler
+        self._waiting_images: Callable[[], int] = lambda: 0
         self._clock = clock
         self._uniform = uniform
         # token_id -> monotonic time before which the account starts no new image
         self._image_ready_at: Dict[int, float] = {}
         self._lock = asyncio.Lock()  # Protect concurrent access
+
+    def note_image_accounts(self, count: int) -> None:
+        """The load balancer reports how many accounts can make images for the request it is placing."""
+        self._image_accounts = max(0, int(count))
+
+    def set_waiting_probe(self, probe: Callable[[], int]) -> None:
+        """``probe()`` returns the number of image requests waiting for a slot."""
+        self._waiting_images = probe
+
+    def _crowded_now(self) -> bool:
+        """Caller holds the lock. True when image demand outstrips the accounts that can serve it."""
+        high = self._crowded_cooldown[1]
+        accounts = self._image_accounts if self._image_accounts is not None else len(self._image_inflight)
+        if high <= 0 or accounts <= 0:
+            return False
+        try:
+            waiting = max(0, int(self._waiting_images()))
+        except Exception:
+            waiting = 0
+        demand = sum(self._image_inflight.values()) + waiting
+        return demand > accounts * self._crowded_ratio
+
+    def _next_image_pause(self) -> float:
+        """Caller holds the lock. The pause an account takes after finishing an image."""
+        low, high = self._image_cooldown
+        if self._crowded_now():
+            crowded_low, crowded_high = self._crowded_cooldown
+            low, high = max(low, crowded_low), max(high, crowded_high)
+        return self._uniform(low, high)
 
     def _image_cooling_down(self, token_id: int) -> bool:
         """Caller holds the lock."""
@@ -242,10 +285,10 @@ class ConcurrencyManager:
 
             new_inflight = inflight - 1
             self._image_inflight[token_id] = new_inflight
-            low, high = self._image_cooldown
-            if high > 0:
+            high = self._image_cooldown[1]
+            if high > 0 or self._crowded_now():
                 # one image finished: this account rests a random while before it starts the next
-                ready_at = self._clock() + self._uniform(low, high)
+                ready_at = self._clock() + self._next_image_pause()
                 self._image_ready_at[token_id] = max(self._image_ready_at.get(token_id, 0.0), ready_at)
             limit = self._image_limits.get(token_id)
             if limit is None:

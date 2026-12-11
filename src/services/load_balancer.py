@@ -308,6 +308,17 @@ class LoadBalancer:
             debug_logger.log_info(f"[LOAD_BALANCER] ❌ Không có Token nào đang hoạt động")
             return None
 
+        if for_image_generation and self.concurrency_manager:
+            # lets the manager tell whether the image accounts are too few for the demand
+            self.concurrency_manager.note_image_accounts(sum(
+                1 for candidate in active_tokens
+                if candidate.image_enabled and (
+                    not model or account_can_use_model(
+                        model, normalize_user_paygate_tier(candidate.user_paygate_tier),
+                        getattr(candidate, "plan_owner", False))
+                )
+            ))
+
         available_tokens = []
         filtered_reasons = {}
         required_tier = get_required_paygate_tier_for_model(model)

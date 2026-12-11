@@ -15,19 +15,19 @@ class ConcurrencyManager:
         image_cooldown_seconds: Tuple[float, float] = (0.0, 0.0),
         clock: Callable[[], float] = time.monotonic,
         uniform: Callable[[float, float], float] = random.uniform,
-        crowded_image_cooldown_seconds: Tuple[float, float] = (0.0, 0.0),
+        crowded_cooldown_seconds: Tuple[float, float] = (0.0, 0.0),
         crowded_ratio: float = 1.0,
+        video_cooldown_seconds: Tuple[float, float] = (0.0, 0.0),
     ):
         """Initialize concurrency manager.
 
-        ``image_cooldown_seconds`` is the (min, max) pause an account takes after each image it finishes
-        (successful or not) before it may start the next one; the pause is drawn at random from that range.
-        (0, 0) turns the pause off.
+        ``image_cooldown_seconds`` / ``video_cooldown_seconds`` are the (min, max) pause an account takes after
+        each image / video it finishes (successful or not) before it may start the next one of that kind; the
+        pause is drawn at random from that range. (0, 0) turns the pause off.
 
-        ``crowded_image_cooldown_seconds`` replaces it while the accounts are too few for the demand: more
-        image requests are in flight or waiting for a slot than ``crowded_ratio`` times the number of
-        accounts that can make images. The range is never shorter than the normal one; (0, 0) turns the
-        wider pause off.
+        ``crowded_cooldown_seconds`` replaces it while the accounts are too few for the demand: more requests
+        of that kind are in flight or waiting for a slot than ``crowded_ratio`` times the number of accounts
+        that can serve it. The range is never shorter than the normal one; (0, 0) turns the wider pause off.
         """
         # token_id -> max concurrency limit (only stores >0 values, missing means unlimited)
         self._image_limits: Dict[int, int] = {}
@@ -35,58 +35,77 @@ class ConcurrencyManager:
         # token_id -> current in-flight requests
         self._image_inflight: Dict[int, int] = {}
         self._video_inflight: Dict[int, int] = {}
-        low = max(0.0, float(image_cooldown_seconds[0]))
-        self._image_cooldown = (low, max(low, float(image_cooldown_seconds[1])))
-        crowded_low = max(0.0, float(crowded_image_cooldown_seconds[0]))
-        self._crowded_cooldown = (crowded_low, max(crowded_low, float(crowded_image_cooldown_seconds[1])))
+
+        def _range(value: Tuple[float, float]) -> Tuple[float, float]:
+            low = max(0.0, float(value[0]))
+            return (low, max(low, float(value[1])))
+
+        self._cooldown = {"image": _range(image_cooldown_seconds), "video": _range(video_cooldown_seconds)}
+        self._crowded_cooldown = _range(crowded_cooldown_seconds)
         self._crowded_ratio = max(0.0, float(crowded_ratio))
-        # accounts able to make images, as last seen by the load balancer; None until it has looked
-        self._image_accounts: Optional[int] = None
-        # how many image requests wait for a slot (the admission queue); set by the generation handler
-        self._waiting_images: Callable[[], int] = lambda: 0
+        # accounts able to serve each kind, as last seen by the load balancer; None until it has looked
+        self._accounts: Dict[str, Optional[int]] = {"image": None, "video": None}
+        # how many requests of a kind wait for a slot (the admission queue); set by the generation handler
+        self._waiting: Callable[[str], int] = lambda kind: 0
         self._clock = clock
         self._uniform = uniform
-        # token_id -> monotonic time before which the account starts no new image
+        # token_id -> monotonic time before which the account starts no new image / video
         self._image_ready_at: Dict[int, float] = {}
+        self._video_ready_at: Dict[int, float] = {}
         self._lock = asyncio.Lock()  # Protect concurrent access
 
-    def note_image_accounts(self, count: int) -> None:
-        """The load balancer reports how many accounts can make images for the request it is placing."""
-        self._image_accounts = max(0, int(count))
+    def note_accounts(self, kind: str, count: int) -> None:
+        """The load balancer reports how many accounts can serve the ``kind`` request it is placing."""
+        self._accounts[kind] = max(0, int(count))
 
-    def set_waiting_probe(self, probe: Callable[[], int]) -> None:
-        """``probe()`` returns the number of image requests waiting for a slot."""
-        self._waiting_images = probe
+    def set_waiting_probe(self, probe: Callable[[str], int]) -> None:
+        """``probe(kind)`` returns the number of ``kind`` ("image" or "video") requests waiting for a slot."""
+        self._waiting = probe
 
-    def _crowded_now(self) -> bool:
-        """Caller holds the lock. True when image demand outstrips the accounts that can serve it."""
-        high = self._crowded_cooldown[1]
-        accounts = self._image_accounts if self._image_accounts is not None else len(self._image_inflight)
-        if high <= 0 or accounts <= 0:
+    def _crowded_now(self, kind: str) -> bool:
+        """Caller holds the lock. True when demand for ``kind`` outstrips the accounts that can serve it."""
+        inflight = self._image_inflight if kind == "image" else self._video_inflight
+        accounts = self._accounts[kind] if self._accounts[kind] is not None else len(inflight)
+        if self._crowded_cooldown[1] <= 0 or accounts <= 0:
             return False
         try:
-            waiting = max(0, int(self._waiting_images()))
+            waiting = max(0, int(self._waiting(kind)))
         except Exception:
             waiting = 0
-        demand = sum(self._image_inflight.values()) + waiting
-        return demand > accounts * self._crowded_ratio
+        return sum(inflight.values()) + waiting > accounts * self._crowded_ratio
 
-    def _next_image_pause(self) -> float:
-        """Caller holds the lock. The pause an account takes after finishing an image."""
-        low, high = self._image_cooldown
-        if self._crowded_now():
+    def _next_pause(self, kind: str) -> float:
+        """Caller holds the lock. The pause an account takes after finishing a ``kind`` request."""
+        low, high = self._cooldown[kind]
+        if self._crowded_now(kind):
             crowded_low, crowded_high = self._crowded_cooldown
             low, high = max(low, crowded_low), max(high, crowded_high)
         return self._uniform(low, high)
+
+    def _start_pause(self, kind: str, token_id: int) -> None:
+        """Caller holds the lock. One ``kind`` request finished: the account rests before it starts the next."""
+        if self._cooldown[kind][1] <= 0 and not self._crowded_now(kind):
+            return
+        ready = self._image_ready_at if kind == "image" else self._video_ready_at
+        ready[token_id] = max(ready.get(token_id, 0.0), self._clock() + self._next_pause(kind))
 
     def _image_cooling_down(self, token_id: int) -> bool:
         """Caller holds the lock."""
         return self._image_ready_at.get(token_id, 0.0) > self._clock()
 
+    def _video_cooling_down(self, token_id: int) -> bool:
+        """Caller holds the lock."""
+        return self._video_ready_at.get(token_id, 0.0) > self._clock()
+
     async def image_cooldown_remaining(self, token_id: int) -> float:
         """Seconds until the account may start another image (0 when it may now)."""
         async with self._lock:
             return max(0.0, self._image_ready_at.get(token_id, 0.0) - self._clock())
+
+    async def video_cooldown_remaining(self, token_id: int) -> float:
+        """Seconds until the account may start another video (0 when it may now)."""
+        async with self._lock:
+            return max(0.0, self._video_ready_at.get(token_id, 0.0) - self._clock())
 
     async def initialize(self, tokens: list):
         """
@@ -103,6 +122,7 @@ class ConcurrencyManager:
             self._image_inflight.clear()
             self._image_ready_at.clear()
             self._video_inflight.clear()
+            self._video_ready_at.clear()
 
             for token in tokens:
                 self._image_inflight[token.id] = 0
@@ -155,6 +175,8 @@ class ConcurrencyManager:
             True if token has available video concurrency, False if concurrency is 0
         """
         async with self._lock:
+            if self._video_cooling_down(token_id):
+                return False
             limit = self._video_limits.get(token_id)
             # Missing limit means unlimited (-1)
             if limit is None:
@@ -249,6 +271,8 @@ class ConcurrencyManager:
             True if acquired, False if not available
         """
         async with self._lock:
+            if self._video_cooling_down(token_id):
+                return False
             limit = self._video_limits.get(token_id)
             inflight = self._video_inflight.get(token_id, 0)
 
@@ -285,11 +309,7 @@ class ConcurrencyManager:
 
             new_inflight = inflight - 1
             self._image_inflight[token_id] = new_inflight
-            high = self._image_cooldown[1]
-            if high > 0 or self._crowded_now():
-                # one image finished: this account rests a random while before it starts the next
-                ready_at = self._clock() + self._next_image_pause()
-                self._image_ready_at[token_id] = max(self._image_ready_at.get(token_id, 0.0), ready_at)
+            self._start_pause("image", token_id)
             limit = self._image_limits.get(token_id)
             if limit is None:
                 debug_logger.log_info(
@@ -318,6 +338,7 @@ class ConcurrencyManager:
 
             new_inflight = inflight - 1
             self._video_inflight[token_id] = new_inflight
+            self._start_pause("video", token_id)
             limit = self._video_limits.get(token_id)
             if limit is None:
                 debug_logger.log_info(
@@ -409,5 +430,6 @@ class ConcurrencyManager:
             self._video_limits.pop(token_id, None)
             self._image_inflight.pop(token_id, None)
             self._image_ready_at.pop(token_id, None)
+            self._video_ready_at.pop(token_id, None)
             self._video_inflight.pop(token_id, None)
             debug_logger.log_info(f"Token {token_id} concurrency state removed")

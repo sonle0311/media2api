@@ -23,12 +23,15 @@ image_launch_stagger_ms = 0
 # Seconds an account rests after finishing an image, drawn at random from [min, max], before it is given the next one (0 and 0 turn it off)
 image_cooldown_min_seconds = 5
 image_cooldown_max_seconds = 10
-# When the accounts are too few for the demand (image requests running or waiting for a slot exceed
-# image_crowded_ratio times the number of accounts that can make images), the rest is drawn from this wider range instead
+# Seconds an account rests after finishing a video, drawn at random from [min, max], before it is given the next one (0 and 0 turn it off)
+video_cooldown_min_seconds = 5
+video_cooldown_max_seconds = 10
+# When the accounts are too few for the demand (images or videos, running or waiting for a slot, exceed
+# crowded_ratio times the number of accounts that can serve them), the rest is drawn from this wider range instead
 # (never shorter than the normal one; 0 and 0 turn it off)
-image_crowded_cooldown_min_seconds = 7
-image_crowded_cooldown_max_seconds = 15
-image_crowded_ratio = 1.0
+crowded_cooldown_min_seconds = 7
+crowded_cooldown_max_seconds = 15
+crowded_ratio = 1.0
 video_slot_wait_timeout = 120
 video_launch_soft_limit = 20
 video_launch_wait_timeout = 480

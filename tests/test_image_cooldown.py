@@ -104,20 +104,25 @@ class CooldownTests(unittest.IsolatedAsyncioTestCase):
 
 
 class CrowdedTests(unittest.IsolatedAsyncioTestCase):
-    """Too few accounts for the demand: the rest after each image widens from 5-10 s to 7-15 s."""
+    """Too few accounts for the demand: the rest after each image or video widens from 5-10 s to 7-15 s."""
 
-    def _manager(self, ranges, crowded=(7.0, 15.0), ratio=1.0, waiting=0):
+    def _manager(self, ranges, crowded=(7.0, 15.0), ratio=1.0, waiting=0, video=(5.0, 10.0)):
         manager = ConcurrencyManager(
-            image_cooldown_seconds=(5.0, 10.0), crowded_image_cooldown_seconds=crowded, crowded_ratio=ratio,
+            image_cooldown_seconds=(5.0, 10.0), video_cooldown_seconds=video,
+            crowded_cooldown_seconds=crowded, crowded_ratio=ratio,
             clock=FakeClock(), uniform=lambda low, high: ranges.append((low, high)) or low)
-        manager.set_waiting_probe(lambda: waiting)
+        manager.set_waiting_probe(lambda kind: waiting)
         return manager
 
-    async def _finish_one(self, manager, running):
-        """`running` images are in flight on account 1; one of them finishes."""
+    async def _finish_one(self, manager, running, kind="image"):
+        """`running` requests are in flight on account 1; one of them finishes."""
+        acquire, release = (
+            (manager.acquire_image, manager.release_image) if kind == "image"
+            else (manager.acquire_video, manager.release_video)
+        )
         for _ in range(running):
-            await manager.acquire_image(1)
-        await manager.release_image(1)
+            await acquire(1)
+        await release(1)
 
     async def test_more_requests_than_accounts_widen_the_rest(self):
         ranges = []
@@ -144,7 +149,7 @@ class CrowdedTests(unittest.IsolatedAsyncioTestCase):
         ranges = []
         manager = self._manager(ranges)
         await _init(manager, {1: 5, 2: 5, 3: 5, 4: 5})
-        manager.note_image_accounts(1)              # the other three cannot make this kind of image
+        manager.note_accounts("image", 1)           # the other three cannot make this kind of image
         await self._finish_one(manager, 3)          # 2 still running, one usable account
         self.assertEqual(ranges, [(7.0, 15.0)])
 
@@ -157,7 +162,7 @@ class CrowdedTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_the_wider_rest_is_never_shorter_than_the_normal_one(self):
         ranges = []
-        manager = ConcurrencyManager(image_cooldown_seconds=(10.0, 20.0), crowded_image_cooldown_seconds=(7.0, 15.0),
+        manager = ConcurrencyManager(image_cooldown_seconds=(10.0, 20.0), crowded_cooldown_seconds=(7.0, 15.0),
                                      clock=FakeClock(), uniform=lambda low, high: ranges.append((low, high)) or low)
         await _init(manager, {1: 5})
         await self._finish_one(manager, 3)
@@ -173,17 +178,53 @@ class CrowdedTests(unittest.IsolatedAsyncioTestCase):
     async def test_a_failing_waiting_probe_does_not_break_a_release(self):
         ranges = []
         manager = self._manager(ranges)
-        manager.set_waiting_probe(lambda: 1 / 0)
+        manager.set_waiting_probe(lambda kind: 1 / 0)
         await _init(manager, {1: 5, 2: 5})
         await self._finish_one(manager, 1)
         self.assertEqual(ranges, [(5.0, 10.0)])
 
-    async def test_the_load_balancer_reports_only_accounts_that_can_make_the_image(self):
+    async def test_videos_rest_too_and_widen_on_their_own_demand(self):
+        ranges = []
+        manager = self._manager(ranges)
+        await _init(manager, {1: 5, 2: 5})
+        await self._finish_one(manager, 1, kind="video")      # 1 account-load, 2 accounts: normal rest
+        self.assertEqual(ranges, [(5.0, 10.0)])
+        self.assertFalse(await manager.can_use_video(1))
+        self.assertTrue(await manager.can_use_image(1))       # an image is not held back by a video's rest
+        self.assertAlmostEqual(await manager.video_cooldown_remaining(1), 5.0)
+        ranges.clear()
+        manager2 = self._manager(ranges)
+        await _init(manager2, {1: 5, 2: 5})
+        await self._finish_one(manager2, 4, kind="video")     # 3 still running, 2 accounts
+        self.assertEqual(ranges, [(7.0, 15.0)])
+
+    async def test_video_demand_does_not_widen_the_image_rest(self):
+        ranges = []
+        manager = self._manager(ranges)
+        await _init(manager, {1: 9, 2: 9})
+        for _ in range(6):
+            await manager.acquire_video(1)                    # plenty of videos running
+        await self._finish_one(manager, 1, kind="image")
+        self.assertEqual(ranges, [(5.0, 10.0)])
+
+    async def test_a_video_rest_is_blocked_until_it_is_over_and_then_released(self):
+        clock = FakeClock()
+        manager = ConcurrencyManager(video_cooldown_seconds=(5.0, 10.0), clock=clock, uniform=lambda low, high: 8.0)
+        await _init(manager, {1: 2})
+        self.assertTrue(await manager.acquire_video(1))
+        await manager.release_video(1)
+        self.assertFalse(await manager.acquire_video(1))
+        clock.now += 8.1
+        self.assertTrue(await manager.acquire_video(1))
+        await manager.remove_token(1)
+        self.assertEqual(await manager.video_cooldown_remaining(1), 0.0)
+
+    async def test_the_load_balancer_reports_only_accounts_that_can_serve_the_request(self):
         manager = ConcurrencyManager()
         tokens = [SimpleNamespace(id=i, email=f"u{i}@example.com", user_paygate_tier="PAYGATE_TIER_TWO",
-                                  image_enabled=enabled, video_enabled=True, credits=100, plan_owner=False,
+                                  image_enabled=image, video_enabled=video, credits=100, plan_owner=False,
                                   image_concurrency=2, video_concurrency=-1)
-                  for i, enabled in ((1, True), (2, True), (3, False))]
+                  for i, image, video in ((1, True, True), (2, True, False), (3, False, True), (4, True, True))]
         await manager.initialize(tokens)
         token_manager = MagicMock()
         token_manager.get_active_tokens = AsyncMock(return_value=tokens)
@@ -192,7 +233,8 @@ class CrowdedTests(unittest.IsolatedAsyncioTestCase):
         balancer = LoadBalancer(token_manager, manager)
         balancer._check_extension_route = AsyncMock(return_value=(True, ""))
         await balancer.select_token(for_image_generation=True, model="gemini-3.1-flash-image-landscape")
-        self.assertEqual(manager._image_accounts, 2)
+        await balancer.select_token(for_video_generation=True, model="veo-3.1-lite-4s-landscape")
+        self.assertEqual(manager._accounts, {"image": 3, "video": 3})
 
 
 class SelectionTests(unittest.IsolatedAsyncioTestCase):

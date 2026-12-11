@@ -2330,7 +2330,7 @@ class GenerationHandler:
             )
             manager = getattr(self.load_balancer, "concurrency_manager", None)
             if manager is not None and hasattr(manager, "set_waiting_probe"):
-                manager.set_waiting_probe(lambda: queue.waiting("image"))
+                manager.set_waiting_probe(lambda kind: queue.waiting(kind))
         return queue
 
     @property
